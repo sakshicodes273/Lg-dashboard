@@ -1,19 +1,23 @@
 import { ArrowUpRight, Boxes, CircleHelp, CreditCard, LayoutDashboard, LogOut, Settings2 } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, organizationName, signOut } = useAuth()
+  const [logoutError, setLogoutError] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
   const isBilling = location.pathname.startsWith('/billing')
 
   async function handleLogout() {
+    setLogoutError(null)
     try {
       await signOut()
-    } finally {
       navigate('/login')
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Unable to log out')
     }
   }
 
@@ -48,6 +52,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{isBilling ? 'Billing ledger' : 'Overview'}</strong></div>
           <div className="topbar-meta"><span className="live-dot" /> All systems operational <span className="topbar-date">Updated just now</span></div>
         </header>
+        {logoutError && (
+          <div className="analytics-error" role="alert">
+            <strong>Couldn&apos;t log out</strong>
+            <span>{logoutError}</span>
+          </div>
+        )}
         <div className="page-content">{children}</div>
       </main>
     </div>
