@@ -9,6 +9,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Date-range and resource-type filters, interactive usage and spending charts, and responsive dashboard layouts.
 - Filtered CSV export of resource analytics (up to 10,000 rows per export).
 - Paginated billing ledger with date/status filters and transaction details.
+- Tenant-scoped resource catalog with create, edit, status, search, filter, and delete workflows.
 - Idempotent billing transaction creation backed by Redis locks and MongoDB transactions.
 - Explicit loading, empty, and error states for dashboard and ledger views.
 
@@ -91,12 +92,15 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Dashboard | `GET /dashboard` — accepts `startDate`, `endDate` (`YYYY-MM-DD`) and `resourceType`. |
 | Analytics | `GET /analytics/resource-details` — filters, sorting, and pagination; add `format=csv` to download all matching rows (maximum 10,000). |
 | Analytics | `GET /analytics/usage-comparison`, `GET /analytics/spending-comparison`, `GET /analytics/billing-insights` |
+| Resources | `GET /resources`, `POST /resources`, `PATCH /resources/:resourceId`, `DELETE /resources/:resourceId` — tenant-scoped catalog management. |
 | Billing | `GET /billing/transactions` — date/status filters and pagination. |
 | Billing | `GET /billing/transactions/:transactionId`, `POST /billing/transactions` |
 
 Analytics and billing endpoints use the organization in the verified session for data scoping. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
 
 Usage creation/listing currently exists in the backend analytics service but is not exposed as a usage-record HTTP API. Billing transactions remain pending until a payment-processing integration updates their status; creating a transaction does not charge a payment method.
+
+The managed resource catalog is separate from historical usage records. Removing or editing a catalog resource does not change usage or billing history. Authenticated catalog routes are `GET` and `POST /api/resources`, `PATCH /api/resources/:resourceId`, and `DELETE /api/resources/:resourceId`; all records are scoped to the organization in the verified session.
 
 ## Testing and builds
 

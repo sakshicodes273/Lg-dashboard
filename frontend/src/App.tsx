@@ -7,6 +7,7 @@ import { Register } from './pages/Register'
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard: page }) => ({ default: page })))
 const BillingLedger = lazy(() => import('./pages/BillingLedger').then(({ BillingLedger: page }) => ({ default: page })))
+const Resources = lazy(() => import('./pages/Resources').then(({ Resources: page }) => ({ default: page })))
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth()
@@ -19,6 +20,7 @@ function ProtectedRoutes() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/billing" element={<BillingLedger />} />
+          <Route path="/resources" element={<Resources />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

@@ -9,7 +9,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const isBilling = location.pathname.startsWith('/billing')
+  const currentPage = location.pathname.startsWith('/billing')
+    ? 'Billing ledger'
+    : location.pathname.startsWith('/resources')
+      ? 'Resources'
+      : 'Overview'
 
   async function handleLogout() {
     setLogoutError(null)
@@ -34,7 +38,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <nav className="main-nav" aria-label="Main navigation">
           <NavLink to="/" end><LayoutDashboard size={17} /> Overview</NavLink>
           <NavLink to="/billing"><CreditCard size={17} /> Billing ledger</NavLink>
-          <a href="#resources"><Boxes size={17} /> Resources</a>
+          <NavLink to="/resources"><Boxes size={17} /> Resources</NavLink>
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
@@ -49,7 +53,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </aside>
       <main className="dashboard-main">
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{isBilling ? 'Billing ledger' : 'Overview'}</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{currentPage}</strong></div>
           <div className="topbar-meta"><span className="live-dot" /> All systems operational <span className="topbar-date">Updated just now</span></div>
         </header>
         {logoutError && (

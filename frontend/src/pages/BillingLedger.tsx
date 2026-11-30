@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, Eye, RefreshCw, X } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, Eye, Plus, RefreshCw, X } from 'lucide-react'
 import { apiRequest } from '../services/api'
 import type { BillingStatus, BillingTransaction, BillingTransactionPage } from '../types/billing'
 
@@ -36,6 +36,13 @@ export function BillingLedger() {
   const [selectedTransaction, setSelectedTransaction] = useState<BillingTransaction | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [detailsError, setDetailsError] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createPending, setCreatePending] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const [createAmount, setCreateAmount] = useState('')
+  const [createCurrency, setCreateCurrency] = useState('INR')
+  const [createDescription, setCreateDescription] = useState('')
+  const [createIdempotencyKey, setCreateIdempotencyKey] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -92,6 +99,40 @@ export function BillingLedger() {
     setPage(1)
   }
 
+  function openCreateDialog() {
+    setCreateError(null)
+    setCreateAmount('')
+    setCreateCurrency('INR')
+    setCreateDescription('')
+    setCreateIdempotencyKey(crypto.randomUUID())
+    setCreateOpen(true)
+  }
+
+  async function createTransaction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setCreateError(null)
+    setCreatePending(true)
+    try {
+      await apiRequest<{ transaction: BillingTransaction; replayed: boolean }>('/billing/transactions', {
+        method: 'POST',
+        body: JSON.stringify({
+          idempotencyKey: createIdempotencyKey,
+          amount: Number(createAmount),
+          currency: createCurrency.trim().toUpperCase(),
+          description: createDescription.trim(),
+        }),
+      })
+      setCreateOpen(false)
+      setLoading(true)
+      setError(null)
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setCreateError(requestError instanceof Error ? requestError.message : 'Unable to create transaction')
+    } finally {
+      setCreatePending(false)
+    }
+  }
+
   return (
     <>
       <div className="page-heading">
@@ -101,6 +142,9 @@ export function BillingLedger() {
           <p>Review and filter your organization&apos;s billing transactions.</p>
         </div>
         <div className="heading-actions">
+          <button className="resource-add-button" type="button" onClick={openCreateDialog}>
+            <Plus size={15} /> Create transaction
+          </button>
           <button className="quiet-button" type="button" onClick={() => { setLoading(true); setError(null); setRefreshKey((current) => current + 1) }} title="Refresh transactions">
             <RefreshCw size={15} /> Refresh
           </button>
@@ -203,6 +247,37 @@ export function BillingLedger() {
               <div><dt>Status</dt><dd><span className={`status-badge status-${selectedTransaction.status}`}><i />{readableStatus(selectedTransaction.status)}</span></dd></div>
               <div><dt>Last updated</dt><dd>{displayDate(selectedTransaction.updatedAt)}</dd></div>
             </dl>
+          </section>
+        </div>
+      )}
+
+      {createOpen && (
+        <div className="ledger-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !createPending) setCreateOpen(false) }}>
+          <section className="resource-form-dialog" role="dialog" aria-modal="true" aria-labelledby="create-transaction-title">
+            <div className="ledger-details-heading">
+              <div><span className="section-label">BILLING LEDGER</span><h2 id="create-transaction-title">Create transaction</h2></div>
+              <button type="button" className="icon-button" disabled={createPending} onClick={() => setCreateOpen(false)} aria-label="Close transaction form"><X size={18} /></button>
+            </div>
+            <form className="resource-form" onSubmit={(event) => void createTransaction(event)}>
+              <label>
+                Amount
+                <input required type="number" min="0.01" step="0.01" value={createAmount} onChange={(event) => setCreateAmount(event.target.value)} placeholder="0.00" />
+              </label>
+              <label>
+                Currency
+                <input required minLength={3} maxLength={3} pattern="[A-Za-z]{3}" value={createCurrency} onChange={(event) => setCreateCurrency(event.target.value.toUpperCase())} />
+              </label>
+              <label>
+                Description <span>Optional</span>
+                <textarea maxLength={500} rows={3} value={createDescription} onChange={(event) => setCreateDescription(event.target.value)} placeholder="What is this transaction for?" />
+              </label>
+              <p className="transaction-disclosure">This creates a pending ledger record only. It does not charge a payment method.</p>
+              {createError && <div className="form-error" role="alert">{createError}</div>}
+              <div className="resource-dialog-actions">
+                <button type="button" className="quiet-button" disabled={createPending} onClick={() => setCreateOpen(false)}>Cancel</button>
+                <button type="submit" className="resource-add-button" disabled={createPending}>{createPending ? 'Creating…' : 'Create pending record'}</button>
+              </div>
+            </form>
           </section>
         </div>
       )}
