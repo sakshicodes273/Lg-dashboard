@@ -17,8 +17,8 @@ export function Login() {
     setError('')
     setSubmitting(true)
     try {
-      await signIn(email, password)
-      navigate('/')
+      const user = await signIn(email, password)
+      navigate(user.role === 'SUPER_ADMIN' ? '/super-admin' : '/organization', { replace: true })
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to sign in')
     } finally {

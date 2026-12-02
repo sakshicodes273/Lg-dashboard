@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   userCreate: vi.fn(),
   userFindOne: vi.fn(),
   organizationCreate: vi.fn(),
+  organizationFindOne: vi.fn(),
   organizationDeleteOne: vi.fn(),
 }))
 
@@ -17,11 +18,17 @@ vi.mock('../src/models/User.js', () => ({
     create: mocks.userCreate,
     findOne: mocks.userFindOne,
   },
+  normalizeUserRole: (role: string) => ({
+    owner: 'ORG_ADMIN',
+    admin: 'ORG_ADMIN',
+    member: 'DEVELOPER',
+  }[role] ?? role),
 }))
 
 vi.mock('../src/models/Organization.js', () => ({
   Organization: {
     create: mocks.organizationCreate,
+    findOne: mocks.organizationFindOne,
     deleteOne: mocks.organizationDeleteOne,
   },
 }))
@@ -50,6 +57,11 @@ describe('authentication controllers', () => {
     mocks.userCreate.mockReset()
     mocks.userFindOne.mockReset()
     mocks.organizationCreate.mockReset()
+    mocks.organizationFindOne.mockReset().mockImplementation(() => ({
+      select: vi.fn((fields: string) => Promise.resolve(
+        fields === 'status' ? { status: 'active' } : { name: 'Example Organization' },
+      )),
+    }))
     mocks.organizationDeleteOne.mockReset().mockResolvedValue({ deletedCount: 1 })
   })
 
@@ -85,7 +97,9 @@ describe('authentication controllers', () => {
     )
     const token = res.cookie.mock.calls[0][1] as string
     const payload = jwt.verify(token, secret, { algorithms: ['HS256'] })
-    expect(payload).toMatchObject({ userId: 'user-1', organizationId, role: 'owner' })
+    expect(payload).toMatchObject({ userId: 'user-1' })
+    expect(payload).not.toHaveProperty('organizationId')
+    expect(payload).not.toHaveProperty('role')
     expect((payload as jwt.JwtPayload).exp).toEqual(expect.any(Number))
     expect(res.json).toHaveBeenCalledWith({
       user: {
@@ -93,8 +107,9 @@ describe('authentication controllers', () => {
         name: 'Ledger Owner',
         email: 'owner@example.com',
         organizationId,
-        role: 'owner',
+        role: 'ORG_ADMIN',
       },
+      organization: { name: 'Example Organization' },
     })
   })
 
@@ -105,7 +120,7 @@ describe('authentication controllers', () => {
       email: 'owner@example.com',
       password: await bcrypt.hash('correct-password', 12),
       organizationId,
-      role: 'owner',
+      role: 'ORG_ADMIN',
     }
     mocks.userFindOne.mockReturnValue({
       select: vi.fn().mockResolvedValue(user),
@@ -120,6 +135,36 @@ describe('authentication controllers', () => {
     expect(res.status).toHaveBeenCalledWith(401)
     expect(res.json).toHaveBeenCalledWith({ message: 'Email or password is incorrect' })
     expect(res.cookie).not.toHaveBeenCalled()
+  })
+
+  it('authenticates a Super Admin without organization membership', async () => {
+    const user = {
+      _id: 'platform-admin',
+      name: 'Platform Admin',
+      email: 'platform@example.com',
+      password: await bcrypt.hash('correct-password', 12),
+      role: 'SUPER_ADMIN',
+    }
+    mocks.userFindOne.mockReturnValue({
+      select: vi.fn().mockResolvedValue(user),
+    })
+    const res = response()
+
+    await login(
+      { body: { email: user.email, password: 'correct-password' } } as Request,
+      res as unknown as Response,
+    )
+
+    expect(mocks.organizationFindOne).not.toHaveBeenCalled()
+    expect(res.json).toHaveBeenCalledWith({
+      user: {
+        id: 'platform-admin',
+        name: 'Platform Admin',
+        email: 'platform@example.com',
+        role: 'SUPER_ADMIN',
+      },
+      organization: null,
+    })
   })
 
   it('stores a bcrypt hash at registration and returns only the public user', async () => {
@@ -156,7 +201,7 @@ describe('authentication controllers', () => {
         name: 'New Owner',
         email: 'new-owner@example.com',
         organizationId,
-        role: 'owner',
+        role: 'ORG_ADMIN',
       },
     })
   })

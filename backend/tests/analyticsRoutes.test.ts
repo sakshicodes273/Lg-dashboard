@@ -4,6 +4,8 @@ import jwt from 'jsonwebtoken'
 const mocks = vi.hoisted(() => ({
   getResourceDetails: vi.fn(),
   getDashboardAnalytics: vi.fn(),
+  findUserById: vi.fn(),
+  findOrganization: vi.fn(),
   tenantConnection: {},
 }))
 
@@ -18,6 +20,19 @@ vi.mock('../src/services/analyticsService.js', () => ({
 vi.mock('../src/services/tenantConnectionService.js', () => ({
   TenantConnectionUnavailableError: class TenantConnectionUnavailableError extends Error {},
   getTenantConnection: vi.fn(async () => mocks.tenantConnection),
+}))
+
+vi.mock('../src/models/User.js', () => ({
+  User: { findById: mocks.findUserById },
+  normalizeUserRole: (role: string) => ({
+    owner: 'ORG_ADMIN',
+    admin: 'ORG_ADMIN',
+    member: 'DEVELOPER',
+  }[role] ?? role),
+}))
+
+vi.mock('../src/models/Organization.js', () => ({
+  Organization: { findOne: mocks.findOrganization },
 }))
 
 import app from '../src/app.js'
@@ -50,10 +65,16 @@ describe('analytics resource details route', () => {
   beforeEach(async () => {
     vi.stubEnv('JWT_SECRET', secret)
     token = jwt.sign(
-      { userId: 'user-1', organizationId, role: 'owner' },
+      { userId: 'user-1', organizationId, role: 'ORG_ADMIN' },
       secret,
       { expiresIn: '7d' },
     )
+    mocks.findUserById.mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => ({ organizationId, role: 'ORG_ADMIN' }) }) }),
+    })
+    mocks.findOrganization.mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => ({ status: 'active' }) }) }),
+    })
     mocks.getResourceDetails.mockReset().mockResolvedValue(resourcePage)
     mocks.getDashboardAnalytics.mockReset().mockResolvedValue({
       resourceConsumption: [],

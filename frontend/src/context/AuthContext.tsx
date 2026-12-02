@@ -6,7 +6,7 @@ interface AuthContextValue {
   user: User | null
   organizationName: string
   loading: boolean
-  signIn: (email: string, password: string) => Promise<void>
+  signIn: (email: string, password: string) => Promise<User>
   signUp: (name: string, email: string, password: string, organizationName: string) => Promise<void>
   signOut: () => Promise<void>
 }
@@ -29,12 +29,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function signIn(email: string, password: string) {
-    const result = await apiRequest<{ user: User }>('/auth/login', {
+    const result = await apiRequest<{ user: User; organization: { name: string } | null }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
     setUser(result.user)
-    setOrganizationName('')
+    setOrganizationName(result.organization?.name ?? '')
+    return result.user
   }
 
   async function signUp(name: string, email: string, password: string, orgName: string) {

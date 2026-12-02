@@ -1,13 +1,22 @@
 import { model, Schema } from 'mongoose'
 
-export type UserRole = 'owner' | 'admin' | 'member'
+export const userRoles = ['SUPER_ADMIN', 'ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'] as const
+export type UserRole = typeof userRoles[number]
+export type LegacyUserRole = 'owner' | 'admin' | 'member'
+export type StoredUserRole = UserRole | LegacyUserRole
 
 export interface UserRecord {
   name: string
   email: string
   password: string
-  organizationId: string
-  role: UserRole
+  organizationId?: string
+  role: StoredUserRole
+}
+
+export function normalizeUserRole(role: string): UserRole | null {
+  if (role === 'owner' || role === 'admin') return 'ORG_ADMIN'
+  if (role === 'member') return 'DEVELOPER'
+  return userRoles.find((userRole) => userRole === role) ?? null
 }
 
 const userSchema = new Schema<UserRecord>(
@@ -15,8 +24,19 @@ const userSchema = new Schema<UserRecord>(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
     password: { type: String, required: true, select: false },
-    organizationId: { type: String, required: true, index: true },
-    role: { type: String, enum: ['owner', 'admin', 'member'], default: 'owner', required: true },
+    organizationId: {
+      type: String,
+      required: function (this: UserRecord) {
+        return this.role !== 'SUPER_ADMIN'
+      },
+      index: true,
+    },
+    role: {
+      type: String,
+      enum: [...userRoles, 'owner', 'admin', 'member'],
+      default: 'ORG_ADMIN',
+      required: true,
+    },
   },
   { timestamps: true },
 )

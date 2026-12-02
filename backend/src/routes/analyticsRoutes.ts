@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth } from '../middleware/authMiddleware.js'
+import { requireAuth, requireRoles } from '../middleware/authMiddleware.js'
 import { requireTenant, type TenantRequest } from '../middleware/tenantMiddleware.js'
 import { resourceTypes, type ResourceType } from '../models/UsageRecord.js'
 import {
@@ -90,9 +90,9 @@ function parsePeriod(req: TenantRequest): { startDate: Date; endDate: Date; reso
   }
 }
 
-analyticsRoutes.use(requireAuth, requireTenant)
+analyticsRoutes.use(requireAuth)
 
-analyticsRoutes.get('/resource-details', async (req: TenantRequest, res) => {
+analyticsRoutes.get('/resource-details', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -156,7 +156,7 @@ analyticsRoutes.get('/resource-details', async (req: TenantRequest, res) => {
   }
 })
 
-analyticsRoutes.get('/usage-comparison', async (req: TenantRequest, res) => {
+analyticsRoutes.get('/usage-comparison', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -177,7 +177,7 @@ analyticsRoutes.get('/usage-comparison', async (req: TenantRequest, res) => {
   }
 })
 
-analyticsRoutes.get('/spending-comparison', async (req: TenantRequest, res) => {
+analyticsRoutes.get('/spending-comparison', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -198,7 +198,7 @@ analyticsRoutes.get('/spending-comparison', async (req: TenantRequest, res) => {
   }
 })
 
-analyticsRoutes.get('/billing-insights', async (req: TenantRequest, res) => {
+analyticsRoutes.get('/billing-insights', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return

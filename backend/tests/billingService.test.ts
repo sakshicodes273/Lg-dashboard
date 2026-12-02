@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => {
   const transactions = new Map<string, Record<string, unknown>>()
   const heldLocks = new Set<string>()
   const pendingWrites = new Map<string, Record<string, unknown>>()
+  const findUserById = vi.fn()
+  const findOrganization = vi.fn()
+  let userRole = 'ORG_ADMIN'
   const transactionKey = (organizationId: string, idempotencyKey: string) =>
     `${organizationId}:${idempotencyKey}`
 
@@ -100,6 +103,10 @@ const mocks = vi.hoisted(() => {
   return {
     transactions,
     heldLocks,
+    findUserById,
+    findOrganization,
+    setUserRole: (role: string) => { userRole = role },
+    getUserRole: () => userRole,
     billingModel,
     acquireLock,
     releaseLock,
@@ -124,6 +131,19 @@ vi.mock('../src/services/tenantConnectionService.js', () => ({
   getTenantConnection: vi.fn(async () => mocks.connection),
 }))
 
+vi.mock('../src/models/User.js', () => ({
+  User: { findById: mocks.findUserById },
+  normalizeUserRole: (role: string) => ({
+    owner: 'ORG_ADMIN',
+    admin: 'ORG_ADMIN',
+    member: 'DEVELOPER',
+  }[role] ?? role),
+}))
+
+vi.mock('../src/models/Organization.js', () => ({
+  Organization: { findOne: mocks.findOrganization },
+}))
+
 import app from '../src/app.js'
 import { createBillingTransaction } from '../src/services/billingService.js'
 
@@ -142,6 +162,13 @@ function request(organizationId = 'org-1') {
 
 describe('createBillingTransaction', () => {
   beforeEach(() => {
+    mocks.setUserRole('ORG_ADMIN')
+    mocks.findUserById.mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => ({ organizationId: routeOrganizationId, role: mocks.getUserRole() }) }) }),
+    })
+    mocks.findOrganization.mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => ({ status: 'active' }) }) }),
+    })
     mocks.transactions.clear()
     mocks.heldLocks.clear()
     mocks.billingModel.init.mockClear()
@@ -333,6 +360,37 @@ describe('createBillingTransaction', () => {
       expect(replayResponse.status).toBe(200)
       expect(replay.replayed).toBe(true)
       expect(replay.transaction.transactionId).toBe(payload.transaction.transactionId)
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => error ? reject(error) : resolve())
+      })
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('denies billing writes to developers', async () => {
+    const secret = 'billing-test-secret-with-at-least-32-characters'
+    vi.stubEnv('JWT_SECRET', secret)
+    mocks.setUserRole('DEVELOPER')
+    const token = jwt.sign({ userId: 'user-1' }, secret, { expiresIn: '7d' })
+    const server = app.listen(0)
+
+    try {
+      await new Promise<void>((resolve) => server.once('listening', resolve))
+      const address = server.address()
+      if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port')
+      const response = await fetch(`http://127.0.0.1:${address.port}/api/billing/transactions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Connection: 'close',
+          Cookie: `ledgerguard_session=${token}`,
+        },
+        body: JSON.stringify(request()),
+      })
+
+      expect(response.status).toBe(403)
+      expect(mocks.billingModel.create).not.toHaveBeenCalled()
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => error ? reject(error) : resolve())

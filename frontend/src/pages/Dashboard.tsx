@@ -459,7 +459,7 @@ export function Dashboard() {
           <button className="export-button" type="button" onClick={() => void exportResourceAnalytics()} disabled={exporting || loading || resourceLoading} title="Export filtered resource analytics as CSV">
             <Download size={15} /> {exporting ? 'Exporting…' : 'Export CSV'}
           </button>
-          <Link className="export-button dashboard-billing-link" to="/billing"><CreditCard size={15} /><span>Billing ledger</span></Link>
+          <Link className="export-button dashboard-billing-link" to="/organization/billing"><CreditCard size={15} /><span>Billing ledger</span></Link>
         </div>
       </div>
 
@@ -906,7 +906,7 @@ export function Dashboard() {
           )}
           <div className="dashboard-footer-note">
             {analytics?.utilizationPercent === null && <span><Gauge size={14} /> Utilization is unavailable until capacity data is configured.</span>}
-            <Link to="/billing">View billing ledger</Link>
+            <Link to="/organization/billing">View billing ledger</Link>
           </div>
         </>
       )}

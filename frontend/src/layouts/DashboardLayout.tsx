@@ -1,18 +1,28 @@
-import { ArrowUpRight, Boxes, CircleHelp, CreditCard, LayoutDashboard, LogOut, Settings2 } from 'lucide-react'
+import { ArrowUpRight, Bell, Boxes, CircleHelp, CreditCard, LayoutDashboard, LogOut, Settings2 } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
+
+const roleLabels = {
+  SUPER_ADMIN: 'Super Admin',
+  ORG_ADMIN: 'Organization Admin',
+  BILLING_MANAGER: 'Billing Manager',
+  DEVELOPER: 'Developer',
+  VIEWER: 'Viewer',
+} as const
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, organizationName, signOut } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const currentPage = location.pathname.startsWith('/billing')
+  const currentPage = location.pathname.startsWith('/organization/billing')
     ? 'Billing ledger'
-    : location.pathname.startsWith('/resources')
+    : location.pathname.startsWith('/organization/resources')
       ? 'Resources'
+      : location.pathname.startsWith('/organization/notifications')
+        ? 'Notifications'
       : 'Overview'
 
   async function handleLogout() {
@@ -31,14 +41,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <Brand />
         <div className="workspace-switcher">
           <div className="workspace-icon">{(organizationName || 'L').slice(0, 1).toUpperCase()}</div>
-          <div className="workspace-copy"><strong>{organizationName || 'Your workspace'}</strong><span>Free plan</span></div>
+          <div className="workspace-copy"><strong>{organizationName || 'Your workspace'}</strong><span>{user ? roleLabels[user.role] : 'Organization workspace'}</span></div>
           <ArrowUpRight size={15} />
         </div>
         <span className="nav-caption">WORKSPACE</span>
         <nav className="main-nav" aria-label="Main navigation">
-          <NavLink to="/" end><LayoutDashboard size={17} /> Overview</NavLink>
-          <NavLink to="/billing"><CreditCard size={17} /> Billing ledger</NavLink>
-          <NavLink to="/resources"><Boxes size={17} /> Resources</NavLink>
+          <NavLink to="/organization" end><LayoutDashboard size={17} /> Overview</NavLink>
+          <NavLink to="/organization/billing"><CreditCard size={17} /> Billing ledger</NavLink>
+          <NavLink to="/organization/resources"><Boxes size={17} /> Resources</NavLink>
+          <NavLink to="/organization/notifications"><Bell size={17} /> Notifications</NavLink>
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">

@@ -1,6 +1,6 @@
 import { isValidObjectId } from 'mongoose'
 import { Router, type Response } from 'express'
-import { requireAuth } from '../middleware/authMiddleware.js'
+import { requireAuth, requireRoles } from '../middleware/authMiddleware.js'
 import { requireTenant, type TenantRequest } from '../middleware/tenantMiddleware.js'
 import { resourceTypes, type ResourceType } from '../models/UsageRecord.js'
 import type { ManagedResourceStatus } from '../models/ManagedResource.js'
@@ -79,9 +79,9 @@ function sendInvalidRequest(error: unknown, res: Response): boolean {
   return true
 }
 
-resourcesRoutes.use(requireAuth, requireTenant)
+resourcesRoutes.use(requireAuth)
 
-resourcesRoutes.get('/', async (req: TenantRequest, res) => {
+resourcesRoutes.get('/', requireRoles('ORG_ADMIN', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -90,7 +90,7 @@ resourcesRoutes.get('/', async (req: TenantRequest, res) => {
   res.json({ resources })
 })
 
-resourcesRoutes.post('/', async (req: TenantRequest, res) => {
+resourcesRoutes.post('/', requireRoles('ORG_ADMIN', 'DEVELOPER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -114,7 +114,7 @@ resourcesRoutes.post('/', async (req: TenantRequest, res) => {
   }
 })
 
-resourcesRoutes.patch('/:resourceId', async (req: TenantRequest, res) => {
+resourcesRoutes.patch('/:resourceId', requireRoles('ORG_ADMIN', 'DEVELOPER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -142,7 +142,7 @@ resourcesRoutes.patch('/:resourceId', async (req: TenantRequest, res) => {
   }
 })
 
-resourcesRoutes.delete('/:resourceId', async (req: TenantRequest, res) => {
+resourcesRoutes.delete('/:resourceId', requireRoles('ORG_ADMIN', 'DEVELOPER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return

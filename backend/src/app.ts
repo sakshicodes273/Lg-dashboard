@@ -8,6 +8,8 @@ import billingRoutes from './routes/billingRoutes.js'
 import dashboardRoutes from './routes/dashboardRoutes.js'
 import analyticsRoutes from './routes/analyticsRoutes.js'
 import resourcesRoutes from './routes/resourcesRoutes.js'
+import superAdminRoutes from './routes/superAdminRoutes.js'
+import notificationRoutes from './routes/notificationRoutes.js'
 import { checkRedisHealth } from './services/redisService.js'
 
 const app = express()
@@ -38,6 +40,8 @@ app.use('/api/billing', billingRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/analytics', analyticsRoutes)
 app.use('/api/resources', resourcesRoutes)
+app.use('/api/super-admin', superAdminRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (

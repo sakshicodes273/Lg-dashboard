@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   createManagedResource: vi.fn(),
   updateManagedResource: vi.fn(),
   deleteManagedResource: vi.fn(),
+  findUserById: vi.fn(),
+  findOrganization: vi.fn(),
+  userRole: 'ORG_ADMIN',
   tenantConnection: {},
 }))
 
@@ -19,6 +22,19 @@ vi.mock('../src/services/resourceService.js', () => ({
 vi.mock('../src/services/tenantConnectionService.js', () => ({
   TenantConnectionUnavailableError: class TenantConnectionUnavailableError extends Error {},
   getTenantConnection: vi.fn(async () => mocks.tenantConnection),
+}))
+
+vi.mock('../src/models/User.js', () => ({
+  User: { findById: mocks.findUserById },
+  normalizeUserRole: (role: string) => ({
+    owner: 'ORG_ADMIN',
+    admin: 'ORG_ADMIN',
+    member: 'DEVELOPER',
+  }[role] ?? role),
+}))
+
+vi.mock('../src/models/Organization.js', () => ({
+  Organization: { findOne: mocks.findOrganization },
 }))
 
 import app from '../src/app.js'
@@ -43,10 +59,17 @@ describe('managed resources routes', () => {
   beforeEach(async () => {
     vi.stubEnv('JWT_SECRET', secret)
     token = jwt.sign(
-      { userId: 'user-1', organizationId, role: 'owner' },
+      { userId: 'user-1', organizationId: '00000000-0000-4000-8000-000000000099', role: 'VIEWER' },
       secret,
       { expiresIn: '7d' },
     )
+    mocks.userRole = 'ORG_ADMIN'
+    mocks.findUserById.mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => ({ organizationId, role: mocks.userRole }) }) }),
+    })
+    mocks.findOrganization.mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => ({ status: 'active' }) }) }),
+    })
     mocks.listManagedResources.mockReset().mockResolvedValue([resource])
     mocks.createManagedResource.mockReset().mockResolvedValue(resource)
     mocks.updateManagedResource.mockReset().mockResolvedValue(resource)
@@ -140,5 +163,24 @@ describe('managed resources routes', () => {
     const unauthenticated = await fetch(`${baseUrl}/api/resources`)
     expect(unauthenticated.status).toBe(401)
     expect(mocks.listManagedResources).not.toHaveBeenCalled()
+  })
+
+  it('uses the database membership instead of JWT organization claims and blocks viewer mutations', async () => {
+    const listed = await request('/')
+    expect(listed.status).toBe(200)
+    expect(mocks.listManagedResources).toHaveBeenCalledWith(mocks.tenantConnection, organizationId)
+
+    mocks.userRole = 'VIEWER'
+    const denied = await request('/', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Blocked', resourceType: 'compute' }),
+    })
+    expect(denied.status).toBe(403)
+    expect(mocks.createManagedResource).not.toHaveBeenCalled()
+
+    mocks.userRole = 'SUPER_ADMIN'
+    const platformAdminTenantRequest = await request('/')
+    expect(platformAdminTenantRequest.status).toBe(403)
+    expect(mocks.listManagedResources).toHaveBeenCalledTimes(1)
   })
 })

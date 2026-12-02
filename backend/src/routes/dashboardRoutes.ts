@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth } from '../middleware/authMiddleware.js'
+import { requireAuth, requireRoles } from '../middleware/authMiddleware.js'
 import { requireTenant, type TenantRequest } from '../middleware/tenantMiddleware.js'
 import { resourceTypes, type ResourceType } from '../models/UsageRecord.js'
 import { getDashboardAnalytics } from '../services/analyticsService.js'
@@ -31,9 +31,9 @@ function parseResourceType(value: unknown): ResourceType | undefined {
   return value as ResourceType
 }
 
-dashboardRoutes.use(requireAuth, requireTenant)
+dashboardRoutes.use(requireAuth)
 
-dashboardRoutes.get('/', async (req: TenantRequest, res) => {
+dashboardRoutes.get('/', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return

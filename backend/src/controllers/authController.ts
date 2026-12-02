@@ -4,11 +4,12 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { getJwtSecret } from '../config/security.js'
 import { Organization } from '../models/Organization.js'
-import { User } from '../models/User.js'
+import { normalizeUserRole, User, type StoredUserRole } from '../models/User.js'
 import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
 
 const sessionCookie = 'ledgerguard_session'
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000
+const organizationIdPattern = /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i
 
 function setSessionCookie(res: Response, token: string): void {
   res.cookie(sessionCookie, token, {
@@ -20,13 +21,15 @@ function setSessionCookie(res: Response, token: string): void {
   })
 }
 
-function publicUser(user: { _id: unknown; name: string; email: string; organizationId: string; role: string }) {
+function publicUser(user: { _id: unknown; name: string; email: string; organizationId?: string; role: StoredUserRole }) {
+  const role = normalizeUserRole(user.role)
+  if (!role) throw new Error('Stored user role is invalid')
   return {
     id: String(user._id),
     name: user.name,
     email: user.email,
-    organizationId: user.organizationId,
-    role: user.role,
+    ...(user.organizationId ? { organizationId: user.organizationId } : {}),
+    role,
   }
 }
 
@@ -85,11 +88,11 @@ export async function register(req: Request, res: Response): Promise<void> {
       email,
       password: await bcrypt.hash(password, 12),
       organizationId,
-      role: 'owner',
+      role: 'ORG_ADMIN',
     })
 
     const token = jwt.sign(
-      { userId: String(user._id), organizationId, role: user.role },
+      { userId: String(user._id) },
       secret,
       { algorithm: 'HS256', expiresIn: '7d' },
     )
@@ -130,13 +133,36 @@ export async function login(req: Request, res: Response): Promise<void> {
     return
   }
 
+  const role = normalizeUserRole(user.role)
+  if (!role) {
+    res.status(401).json({ message: 'Email or password is incorrect' })
+    return
+  }
+  if (role !== 'SUPER_ADMIN') {
+    if (!user.organizationId || !organizationIdPattern.test(user.organizationId)) {
+      res.status(403).json({ message: 'Organization access is unavailable' })
+      return
+    }
+    const organization = await Organization.findOne({ organizationId: user.organizationId }).select('status')
+    if (!organization || organization.status === 'suspended') {
+      res.status(403).json({ message: 'Organization access is unavailable' })
+      return
+    }
+  }
+
   const token = jwt.sign(
-    { userId: String(user._id), organizationId: user.organizationId, role: user.role },
+    { userId: String(user._id) },
     secret,
     { algorithm: 'HS256', expiresIn: '7d' },
   )
   setSessionCookie(res, token)
-  res.json({ user: publicUser(user) })
+  const organization = user.organizationId
+    ? await Organization.findOne({ organizationId: user.organizationId }).select('name -_id')
+    : null
+  res.json({
+    user: publicUser(user),
+    organization: organization ? { name: organization.name } : null,
+  })
 }
 
 export async function currentUser(req: AuthenticatedRequest, res: Response): Promise<void> {
@@ -147,8 +173,9 @@ export async function currentUser(req: AuthenticatedRequest, res: Response): Pro
     res.status(401).json({ message: 'Session is invalid or expired' })
     return
   }
-  const organization = await Organization.findOne({ organizationId: user.organizationId })
-    .select('name -_id')
+  const organization = user.organizationId
+    ? await Organization.findOne({ organizationId: user.organizationId }).select('name -_id')
+    : null
   res.json({ user: publicUser(user), organization: organization ? { name: organization.name } : null })
 }
 

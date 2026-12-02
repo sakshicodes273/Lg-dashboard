@@ -1,10 +1,22 @@
 # Backend database tenancy
 
-`MONGODB_URI` connects to the shared database that stores organizations and user accounts. Authenticated organization routes open a dedicated Mongoose connection to a tenant database named `tenant_<organization UUID without hyphens>` using the organization ID in the verified session token. The connection manager reuses the pending or established connection for each tenant, removes failed connection attempts so they can be retried, and closes tenant connections during graceful shutdown.
+`MONGODB_URI` connects to the shared database that stores organizations and user accounts. Authenticated organization routes reload the user's current organization membership from that shared database and open a dedicated Mongoose connection to a tenant database named `tenant_<organization UUID without hyphens>`. Tenant selection does not trust organization IDs from the JWT or request body. The connection manager reuses the pending or established connection for each tenant, removes failed connection attempts so they can be retried, and closes tenant connections during graceful shutdown.
 
 The tenant connection is attached to the request as `tenantConnection`. Organization-owned models and queries must be created through that connection rather than the shared Mongoose models. Each tenant database is created by MongoDB when its first collection is written.
 
 `REDIS_URL` configures the Redis connection. Redis is required at startup and is closed during graceful shutdown; `/api/health/redis` checks its availability. The Redis service exports `getRedisValue` and `setRedisValue` for application operations.
+
+## Roles and Super Admin provisioning
+
+The supported roles are `SUPER_ADMIN`, `ORG_ADMIN`, `BILLING_MANAGER`, `DEVELOPER`, and `VIEWER`. Existing `owner` and `admin` accounts are interpreted as `ORG_ADMIN`; existing `member` accounts are interpreted as `DEVELOPER`, so existing account documents do not need a destructive migration. Requests reload the user's current role and organization from the shared database; organization users are denied access when their organization is suspended. Tenant routes derive their organization only from that database record.
+
+To grant platform administration, first create the user's normal account, then run `SUPER_ADMIN_EMAIL=admin@example.com npm run bootstrap:super-admin` from `backend` (PowerShell: `$env:SUPER_ADMIN_EMAIL='admin@example.com'; npm run bootstrap:super-admin`). The command promotes only that existing email and removes its organization association; do not expose this operation as an HTTP endpoint. A Super Admin account can use platform routes, while organization routes require organization membership.
+
+The current permission baseline is: organization admins manage all tenant features; billing managers manage billing and view tenant reporting; developers manage resources and view usage/reporting; viewers have read-only access. Platform admins are kept out of tenant routes.
+
+The Super Admin API is mounted at `/api/super-admin` and requires both a valid session and `SUPER_ADMIN`. It currently supports platform organization/user counts, searchable and paginated organization listing, organization creation, rename, suspend, and activate operations. Organization creation does not create an owner account or send an invitation; team onboarding is a later phase. Platform subscriptions, invoices, payment-provider events, and global revenue reports are not yet implemented.
+
+Notifications use the shared `Notification` collection. `GET /api/notifications` returns only platform notices for Super Admins and only the authenticated user's organization notices for tenant users. `POST` is restricted to Super Admins and Organization Admins; the server determines platform or organization scope and does not accept a client-selected scope (unexpected fields are rejected). `PATCH /:notificationId/read` records the authenticated user's read receipt only when the notification matches their server-derived scope.
 
 Billing operations can use `acquireLock(lockKey, ttlMs)` to obtain a time-limited lock. It returns a unique ownership token or `null` if another caller holds the lock. Pass that token to `releaseLock(lockKey, token)`; release succeeds only when the token still owns the lock. Redis expires abandoned locks automatically after `ttlMs`.
 

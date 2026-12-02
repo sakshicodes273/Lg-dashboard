@@ -8,8 +8,8 @@ export interface TenantRequest extends AuthenticatedRequest {
 
 export async function requireTenant(req: TenantRequest, res: Response, next: NextFunction): Promise<void> {
   const organizationId = req.auth?.organizationId
-  if (!organizationId) {
-    res.status(401).json({ message: 'Authentication required' })
+  if (!organizationId || req.auth?.role === 'SUPER_ADMIN') {
+    res.status(403).json({ message: 'Organization membership is required' })
     return
   }
 

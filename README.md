@@ -2,9 +2,14 @@
 
 LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. It provides organization-scoped usage summaries, resource analytics, billing insights, and a transaction ledger. Each organization’s usage and billing records are stored in a tenant-specific MongoDB database.
 
+
+
 ## Features
 
 - Organization registration and login with JWT sessions in HttpOnly cookies.
+- Separate `/super-admin/*` and `/organization/*` protected application panels with role-based login redirects.
+- Super Admin organization overview, searchable/paginated organization registry, organization creation, and activation/suspension.
+- Database-backed platform and organization notifications with per-user read state.
 - Tenant-scoped usage analytics, resource details, comparisons, and billing insights.
 - Date-range and resource-type filters, interactive usage and spending charts, and responsive dashboard layouts.
 - Filtered CSV export of resource analytics (up to 10,000 rows per export).
@@ -13,7 +18,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Idempotent billing transaction creation backed by Redis locks and MongoDB transactions.
 - Explicit loading, empty, and error states for dashboard and ledger views.
 
-Utilization is shown as unavailable until capacity telemetry is integrated. Dashboard usage costs come from usage records; spending trends and spending comparisons use successful billing transactions. Those transaction amounts cannot be filtered by resource type because transactions do not currently store a resource association.
+Utilization is shown as unavailable until capacity telemetry is integrated. Dashboard usage costs come from usage records; spending trends and spending comparisons use successful billing transactions. Those transaction amounts cannot be filtered by resource type because transactions do not currently store a resource association. Platform subscription billing, invoices, payment-provider events, and revenue reporting are not implemented; the Super Admin panel does not invent or estimate those records.
 
 ## Technology stack
 
@@ -50,7 +55,7 @@ Set these backend variables in `backend/.env`:
 
 Set `VITE_API_URL` in `frontend/.env` when the API is not at the development default `http://localhost:4000/api`. The frontend example file documents that default.
 
-The shared MongoDB database stores organizations and users. Authenticated requests select a separate tenant database using the organization ID from the verified session; clients cannot choose the tenant database. Redis is required when the backend starts and is used to coordinate billing idempotency locks.
+The shared MongoDB database stores organizations and users. Authenticated requests load the current user role and organization membership from the shared database before selecting a separate tenant database; the client and JWT cannot choose the tenant database. Redis is required when the backend starts and is used to coordinate billing idempotency locks.
 
 For a local replica set, start MongoDB with replica-set support and initialize it once:
 
@@ -81,6 +86,8 @@ npm run dev
 
 Open the local Vite URL printed in the frontend terminal. Registering creates an organization and its owner account. The application does not automatically add sample usage or billing records. The optional `npm run seed:india-demo` command is for local demonstration only; it refuses production mode and non-local MongoDB.
 
+To grant platform access, first create a regular user account and then promote it using the documented `bootstrap:super-admin` command in [backend/README.md](./backend/README.md). Sign-in and route redirects select the platform or organization panel from the current server-authenticated role.
+
 ## API overview
 
 All API paths are prefixed with `/api`. Protected routes require the LedgerGuard session cookie.
@@ -95,12 +102,18 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Resources | `GET /resources`, `POST /resources`, `PATCH /resources/:resourceId`, `DELETE /resources/:resourceId` — tenant-scoped catalog management. |
 | Billing | `GET /billing/transactions` — date/status filters and pagination. |
 | Billing | `GET /billing/transactions/:transactionId`, `POST /billing/transactions` |
+| Super Admin | `GET /super-admin/overview`, `GET /super-admin/organizations` — platform counts and searchable/paginated organizations. |
+| Super Admin | `POST /super-admin/organizations`, `PATCH /super-admin/organizations/:organizationId` — create, rename, suspend, or activate organizations. |
+| Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
+| Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |
 
-Analytics and billing endpoints use the organization in the verified session for data scoping. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
+Analytics and billing endpoints derive the organization from the authenticated user's current database membership. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
+
+Super Admin endpoints require a current `SUPER_ADMIN` role loaded from the shared user database. Organization users cannot access platform endpoints. Organization lifecycle creation and access controls are available; user invitations/management and subscription billing are not yet part of this phase.
 
 Usage creation/listing currently exists in the backend analytics service but is not exposed as a usage-record HTTP API. Billing transactions remain pending until a payment-processing integration updates their status; creating a transaction does not charge a payment method.
 
-The managed resource catalog is separate from historical usage records. Removing or editing a catalog resource does not change usage or billing history. Authenticated catalog routes are `GET` and `POST /api/resources`, `PATCH /api/resources/:resourceId`, and `DELETE /api/resources/:resourceId`; all records are scoped to the organization in the verified session.
+The managed resource catalog is separate from historical usage records. Removing or editing a catalog resource does not change usage or billing history. Authenticated catalog routes are `GET` and `POST /api/resources`, `PATCH /api/resources/:resourceId`, and `DELETE /api/resources/:resourceId`; all records are scoped to the organization in the authenticated user's current database membership.
 
 ## Testing and builds
 

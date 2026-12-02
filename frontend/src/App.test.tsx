@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+
+const mocks = vi.hoisted(() => {
+  let user: Record<string, unknown> | null = null
+  return {
+    setUser: (nextUser: Record<string, unknown> | null) => { user = nextUser },
+    getUser: () => user,
+  }
+})
+
+vi.mock('./context/AuthContext', () => ({
+  AuthProvider: ({ children }: { children: React.ReactNode }) => children,
+  useAuth: () => ({ user: mocks.getUser(), loading: false }),
+}))
+
+vi.mock('./layouts/DashboardLayout', () => ({
+  DashboardLayout: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+
+vi.mock('./layouts/SuperAdminLayout', () => ({
+  SuperAdminLayout: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+
+vi.mock('./pages/Dashboard', () => ({
+  Dashboard: () => <div>Organization dashboard stub</div>,
+}))
+
+vi.mock('./pages/BillingLedger', () => ({
+  BillingLedger: () => <div>Billing stub</div>,
+}))
+
+vi.mock('./pages/Resources', () => ({
+  Resources: () => <div>Resources stub</div>,
+}))
+
+vi.mock('./pages/SuperAdminOverview', () => ({
+  SuperAdminOverview: () => <div>Super Admin dashboard stub</div>,
+}))
+
+vi.mock('./pages/OrganizationManagement', () => ({
+  OrganizationManagement: () => <div>Organization management stub</div>,
+}))
+
+vi.mock('./pages/Notifications', () => ({
+  Notifications: () => <div>Notifications page stub</div>,
+}))
+
+import { AppRoutes } from './App'
+
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname}</output>
+}
+
+function renderRoutes(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+}
+
+describe('role-based panel routing', () => {
+  afterEach(() => {
+    cleanup()
+    mocks.setUser(null)
+  })
+
+  it('redirects a Super Admin to the platform dashboard', async () => {
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    renderRoutes('/')
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/super-admin'))
+    expect(await screen.findByText('Super Admin dashboard stub')).toBeTruthy()
+  })
+
+  it('keeps organization users out of the platform panel', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    renderRoutes('/super-admin/organizations')
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization'))
+    expect(await screen.findByText('Organization dashboard stub')).toBeTruthy()
+  })
+
+  it('keeps Super Admin users out of tenant pages', async () => {
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    renderRoutes('/organization/resources')
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/super-admin'))
+    expect(await screen.findByText('Super Admin dashboard stub')).toBeTruthy()
+  })
+
+  it('redirects unauthenticated users to login', async () => {
+    renderRoutes('/super-admin')
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/login'))
+  })
+
+  it('preserves the billing page through its organization route', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    renderRoutes('/billing')
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization/billing'))
+    expect(await screen.findByText('Billing stub')).toBeTruthy()
+  })
+
+  it('renders the notification page in each panel route', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    const orgPanel = renderRoutes('/organization/notifications')
+    expect(await screen.findByText('Notifications page stub')).toBeTruthy()
+    orgPanel.unmount()
+
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    renderRoutes('/super-admin/notifications')
+    expect(await screen.findByText('Notifications page stub')).toBeTruthy()
+  })
+})
