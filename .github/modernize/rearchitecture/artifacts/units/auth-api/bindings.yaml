@@ -1,0 +1,33 @@
+unit: auth-api
+bindings:
+  - type: route-declaration
+    name: "POST /api/auth/register"
+    source_loc: "backend/src/routes/authRoutes.ts:7"
+    target: "register"
+    must_appear_in_target: true
+    notes: "Creates initial organization owner."
+  - type: route-declaration
+    name: "POST /api/auth/login"
+    source_loc: "backend/src/routes/authRoutes.ts:8"
+    target: "login"
+    must_appear_in_target: true
+    notes: "Sets cookie-based JWT session."
+  - type: route-declaration
+    name: "POST /api/auth/logout"
+    source_loc: "backend/src/routes/authRoutes.ts:9"
+    target: "logout"
+    must_appear_in_target: true
+    notes: "Clears session cookie."
+  - type: route-declaration
+    name: "GET /api/auth/me"
+    source_loc: "backend/src/routes/authRoutes.ts:10"
+    target: "currentUser"
+    must_appear_in_target: true
+    notes: "Requires authenticated session."
+runtime_config:
+  - key: JWT_SECRET
+    source_loc: "backend/src/controllers/authController.ts:73"
+    source: env
+    default_value: null
+    must_appear_in_target: true
+    notes: "Signs JWT session tokens."

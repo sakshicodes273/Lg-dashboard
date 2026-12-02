@@ -1,0 +1,15 @@
+flows:
+  - name: cookie-session-authentication
+    medium: cookie
+    key: "ledgerguard_session"
+    writer:
+      unit: auth-api
+      source_loc: "backend/src/controllers/authController.ts:80"
+    reader:
+      unit: dashboard-api
+      source_loc: "backend/src/middleware/authMiddleware.ts:15"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Authenticate, call GET /api/dashboard with the cookie, then verify missing/expired cookies receive 401."
+    notes: "The cookie contains a JWT with userId, organizationId, and role claims."

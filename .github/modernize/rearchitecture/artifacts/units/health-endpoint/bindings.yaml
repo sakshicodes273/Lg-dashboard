@@ -1,0 +1,9 @@
+unit: health-endpoint
+bindings:
+  - type: route-declaration
+    name: "GET /api/health"
+    source_loc: "backend/src/app.ts:16"
+    target: "Express health route"
+    must_appear_in_target: true
+    notes: "Public health endpoint."
+runtime_config: []

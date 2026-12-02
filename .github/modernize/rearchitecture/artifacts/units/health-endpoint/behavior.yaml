@@ -1,0 +1,7 @@
+unit: health-endpoint
+side_effects: []
+branches: []
+error_paths: []
+concurrency:
+  model: event-loop
+  tx_boundary: null

@@ -1,0 +1,51 @@
+user_intent:
+  raw_request: "Add separate Super Admin and Organization Admin panels with backend RBAC and tenant isolation while preserving existing features; wait for confirmation before implementation."
+  inferred_acceptance:
+    - "Existing login, registration, overview and billing-preview behavior remains available."
+    - "New panel access is selected by authenticated role."
+    - "All protected APIs enforce authorization and organization scoping server-side."
+    - "Global administrative APIs do not expose data to organization users."
+  cleanup_required: false
+strategy: phased
+runtime_reachable:
+  - frontend/src/main.tsx
+  - frontend/src/App.tsx
+  - backend/src/server.ts
+  - backend/src/app.ts
+  - backend/src/middleware/authMiddleware.ts
+  - backend/src/routes/authRoutes.ts
+  - backend/src/routes/dashboardRoutes.ts
+  - backend/src/controllers/authController.ts
+  - backend/src/models/User.ts
+  - backend/src/models/Organization.ts
+must_rewrite:
+  - path: frontend/src/App.tsx
+    reason: "Required to add separate protected route trees and role-based redirects while retaining existing routes."
+  - path: backend/src/middleware/authMiddleware.ts
+    reason: "Required to enforce role, permission, and tenant-membership authorization in APIs."
+  - path: backend/src/app.ts
+    reason: "Required to register new API routers and retain existing middleware and routes."
+  - path: backend/src/models/User.ts
+    reason: "The persisted role schema must safely represent panel roles and organization membership."
+  - path: backend/src/controllers/authController.ts
+    reason: "Authentication and current-user responses supply the identity and role used for panel routing."
+copy_as_is:
+  - path: frontend/src/pages/Login.tsx
+    reason: "Existing sign-in form can remain while redirects are changed around it."
+  - path: frontend/src/pages/Register.tsx
+    reason: "Existing registration behavior should remain available."
+  - path: backend/src/config/database.ts
+    reason: "MongoDB connection remains the existing persistence mechanism."
+legacy_allowed_to_remain:
+  - path: frontend/src/pages/Dashboard.tsx
+    reason: "Existing dashboard can be incrementally upgraded rather than discarded."
+  - path: frontend/src/layouts/DashboardLayout.tsx
+    reason: "Existing workspace shell may remain as the organization-panel shell during phased rollout."
+defer_cleanup:
+  - "No existing page or API is to be removed as part of the panel rollout."
+  - "Add new files for separate layouts, page routes, authorization helpers, and domain APIs only after implementation is confirmed."
+full_rewrite_reason: null
+implementation_rule: >
+  This is a phased feature expansion, not a clean rewrite. Preserve all existing
+  routes and behavior unless the user approves an explicit replacement. Apply
+  tenant scoping in backend data access, not by trusting client-supplied IDs.

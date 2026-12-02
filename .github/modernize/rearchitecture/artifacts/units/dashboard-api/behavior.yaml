@@ -1,0 +1,15 @@
+unit: dashboard-api
+side_effects: []
+branches:
+  - source_loc: "backend/src/routes/dashboardRoutes.ts:6"
+    condition: "Request lacks a valid session."
+    behavior: "Authentication middleware returns 401 before the handler."
+    must_preserve: true
+  - source_loc: "backend/src/routes/dashboardRoutes.ts:7"
+    condition: "Authenticated request reaches the handler."
+    behavior: "Return organizationId from the JWT and current hard-coded usage metrics."
+    must_preserve: true
+error_paths: []
+concurrency:
+  model: event-loop
+  tx_boundary: null

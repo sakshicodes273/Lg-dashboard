@@ -1,0 +1,21 @@
+unit: dashboard-page
+bindings:
+  - type: convention
+    name: "Dashboard page"
+    source_loc: "frontend/src/pages/Dashboard.tsx:16"
+    target: "Dashboard"
+    must_appear_in_target: true
+    notes: "Same component renders overview and billing-preview modes."
+  - type: convention
+    name: "Authenticated workspace shell"
+    source_loc: "frontend/src/layouts/DashboardLayout.tsx:6"
+    target: "DashboardLayout"
+    must_appear_in_target: true
+    notes: "Provides sidebar, workspace name, account controls, and logout."
+runtime_config:
+  - key: VITE_API_URL
+    source_loc: "frontend/src/services/api.ts:1"
+    source: env
+    default_value: "http://localhost:4000/api"
+    must_appear_in_target: true
+    notes: "API client base URL."

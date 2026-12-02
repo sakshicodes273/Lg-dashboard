@@ -1,0 +1,23 @@
+unit: application-router
+side_effects: []
+branches:
+  - source_loc: "frontend/src/App.tsx:8"
+    condition: "Authentication provider is loading."
+    behavior: "Display workspace loading state."
+    must_preserve: true
+  - source_loc: "frontend/src/App.tsx:9"
+    condition: "Protected route has no authenticated user."
+    behavior: "Redirect to /login."
+    must_preserve: true
+  - source_loc: "frontend/src/App.tsx:25"
+    condition: "Authenticated user opens /login or /register."
+    behavior: "Redirect to /."
+    must_preserve: true
+  - source_loc: "frontend/src/App.tsx:18"
+    condition: "Unknown protected path."
+    behavior: "Redirect to /."
+    must_preserve: true
+error_paths: []
+concurrency:
+  model: event-loop
+  tx_boundary: null

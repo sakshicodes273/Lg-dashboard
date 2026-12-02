@@ -1,0 +1,15 @@
+unit: application-router
+bindings:
+  - type: route-declaration
+    name: "BrowserRouter route table"
+    source_loc: "frontend/src/App.tsx:25"
+    target: "AppRoutes and ProtectedRoutes"
+    must_appear_in_target: true
+    notes: "Contains auth redirects, protected routes, overview and billing paths."
+  - type: convention
+    name: "React root mount"
+    source_loc: "frontend/src/main.tsx:5"
+    target: "App"
+    must_appear_in_target: true
+    notes: "Mounts under StrictMode and imports global CSS."
+runtime_config: []

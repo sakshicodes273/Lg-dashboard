@@ -1,0 +1,30 @@
+unit: dashboard-page
+side_effects:
+  - source_loc: "frontend/src/pages/Dashboard.tsx:21"
+    effect: "Fetch dashboard data from /dashboard on mount."
+    must_preserve: true
+  - source_loc: "frontend/src/layouts/DashboardLayout.tsx:12"
+    effect: "Logout request is followed by navigation to /login even if the request fails."
+    must_preserve: true
+branches:
+  - source_loc: "frontend/src/pages/Dashboard.tsx:14"
+    condition: "activeView is billing."
+    behavior: "Render Billing ledger heading and sample-data notice."
+    must_preserve: true
+  - source_loc: "frontend/src/pages/Dashboard.tsx:24"
+    condition: "Dashboard request fails."
+    behavior: "Ignore the error and retain the displayed fallback/sample metrics."
+    must_preserve: true
+  - source_loc: "frontend/src/layouts/DashboardLayout.tsx:11"
+    condition: "Logout succeeds or fails."
+    behavior: "Always navigate to /login."
+    must_preserve: true
+error_paths:
+  - source_loc: "frontend/src/pages/Dashboard.tsx:24"
+    trigger: "Dashboard API rejects."
+    outcome: "Error is swallowed; static page content remains visible."
+    contract: "No error UI is currently rendered."
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary: null

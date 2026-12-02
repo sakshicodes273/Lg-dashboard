@@ -1,0 +1,9 @@
+unit: dashboard-api
+bindings:
+  - type: route-declaration
+    name: "GET /api/dashboard"
+    source_loc: "backend/src/routes/dashboardRoutes.ts:6"
+    target: "Dashboard handler"
+    must_appear_in_target: true
+    notes: "Protected by requireAuth."
+runtime_config: []

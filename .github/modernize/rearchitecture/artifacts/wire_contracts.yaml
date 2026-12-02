@@ -1,0 +1,49 @@
+contracts:
+  - name: health-check
+    unit: health-endpoint
+    type: rest
+    stability: must_preserve
+    source_loc: "backend/src/app.ts:16"
+    contract:
+      method: "GET"
+      path: "/api/health"
+      request: "No body"
+      response: "{status: string}"
+      error: "Express error handler returns 500 {message: 'An unexpected error occurred'}"
+      auth: "None"
+    target_contract:
+      method: "GET /api/health -> JSON status response"
+      notes: "Retain the health endpoint during panel/API additions."
+    semantic_divergence: []
+  - name: authentication-routes
+    unit: auth-api
+    type: rest
+    stability: must_preserve
+    source_loc: "backend/src/routes/authRoutes.ts:7"
+    contract:
+      method: "POST /api/auth/register; POST /api/auth/login; POST /api/auth/logout; GET /api/auth/me"
+      path: "/api/auth/*"
+      request: "Register: name,email,password,organizationName; login: email,password; logout/me: no body"
+      response: "Register/login/me return user; me also returns organization name or null; logout returns 204"
+      error: "Validation 400; duplicate account 409; invalid credentials/session 401; unexpected errors 500"
+      auth: "HttpOnly ledgerguard_session cookie; /me requires authentication"
+    target_contract:
+      method: "Existing HTTP methods and paths retained; current-user payload gains only explicitly agreed role/membership fields."
+      notes: "Preserve existing cookie-based session behavior and response compatibility; authorization changes must be enforced server-side."
+    semantic_divergence: []
+  - name: workspace-dashboard
+    unit: dashboard-api
+    type: rest
+    stability: must_preserve
+    source_loc: "backend/src/routes/dashboardRoutes.ts:6"
+    contract:
+      method: "GET"
+      path: "/api/dashboard"
+      request: "No body"
+      response: "{organizationId, metrics:{totalUsage,monthlySpend,activeResources,utilization}}"
+      error: "401 when session is absent or invalid; unexpected errors 500"
+      auth: "HttpOnly ledgerguard_session cookie"
+    target_contract:
+      method: "GET /api/dashboard -> authenticated dashboard payload"
+      notes: "Keep the existing endpoint functional while replacing sample metrics only with persisted, correctly scoped data."
+    semantic_divergence: []

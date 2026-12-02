@@ -1,0 +1,68 @@
+modules:
+  - name: auth-middleware
+    kind: utility
+    source_loc: "backend/src/middleware/authMiddleware.ts:14"
+    used_by_units:
+      - auth-api
+      - dashboard-api
+    fields:
+      - name: requireAuth
+        type: "Express middleware"
+      - name: AuthenticatedRequest
+        type: "Express Request with optional AuthPayload"
+      - name: AuthPayload
+        type: "{userId:string, organizationId:string, role:string}"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Shared JWT-cookie parsing and authentication guard; currently does not authorize role/permission."
+  - name: auth-context
+    kind: store
+    source_loc: "frontend/src/context/AuthContext.tsx:16"
+    used_by_units:
+      - application-router
+      - auth-pages
+      - dashboard-page
+    fields:
+      - name: AuthProvider
+        type: "React provider"
+      - name: useAuth
+        type: "React hook"
+      - name: signIn
+        type: "(email:string,password:string) => Promise<void>"
+      - name: signUp
+        type: "(name,email,password,organizationName:string) => Promise<void>"
+      - name: signOut
+        type: "() => Promise<void>"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "In-memory user and organization-name state shared by route guards, auth forms, and workspace layout."
+  - name: api-client
+    kind: utility
+    source_loc: "frontend/src/services/api.ts:9"
+    used_by_units:
+      - auth-pages
+      - dashboard-page
+    fields:
+      - name: apiRequest
+        type: "Generic credentialed fetch wrapper"
+      - name: ApiError
+        type: "Error with HTTP status"
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Uses configured API base URL and sends cookies with requests."
+  - name: brand-component
+    kind: utility
+    source_loc: "frontend/src/components/Brand.tsx:3"
+    used_by_units:
+      - auth-pages
+      - dashboard-page
+    fields:
+      - name: Brand
+        type: "React component"
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Existing shared LedgerGuard brand mark."

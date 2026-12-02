@@ -1,0 +1,106 @@
+units:
+  - name: health-endpoint
+    trigger: api
+    trigger_detail: "GET /api/health"
+    source_anchors:
+      - path: backend/src/app.ts
+        line: 16
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs: []
+  - name: auth-api
+    trigger: api
+    trigger_detail: "POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me"
+    source_anchors:
+      - path: backend/src/routes/authRoutes.ts
+        line: 7
+      - path: backend/src/controllers/authController.ts
+        line: 32
+      - path: backend/src/models/Organization.ts
+        line: 3
+      - path: backend/src/models/User.ts
+        line: 5
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: auth-middleware
+        used_fields:
+          - requireAuth
+          - AuthenticatedRequest
+  - name: dashboard-api
+    trigger: api
+    trigger_detail: "GET /api/dashboard"
+    source_anchors:
+      - path: backend/src/routes/dashboardRoutes.ts
+        line: 6
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: auth-middleware
+        used_fields:
+          - requireAuth
+          - AuthenticatedRequest
+  - name: application-router
+    trigger: page
+    trigger_detail: "Frontend route table and application mount: /login, /register, /, /billing"
+    source_anchors:
+      - path: frontend/src/main.tsx
+        line: 1
+      - path: frontend/src/App.tsx
+        line: 1
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-pages
+        via: "React route elements Login and Register"
+      - unit: dashboard-page
+        via: "React route elements Dashboard and DashboardLayout"
+    shared_refs:
+      - module: auth-context
+        used_fields:
+          - AuthProvider
+          - useAuth
+  - name: auth-pages
+    trigger: page
+    trigger_detail: "GET /login and GET /register"
+    source_anchors:
+      - path: frontend/src/pages/Login.tsx
+        line: 7
+      - path: frontend/src/pages/Register.tsx
+        line: 7
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: auth-context
+        used_fields:
+          - useAuth
+      - module: brand-component
+        used_fields:
+          - Brand
+  - name: dashboard-page
+    trigger: page
+    trigger_detail: "GET / and GET /billing in the authenticated workspace"
+    source_anchors:
+      - path: frontend/src/pages/Dashboard.tsx
+        line: 16
+      - path: frontend/src/layouts/DashboardLayout.tsx
+        line: 6
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: dashboard-api
+        via: "apiRequest('/dashboard')"
+    shared_refs:
+      - module: api-client
+        used_fields:
+          - apiRequest
+      - module: auth-context
+        used_fields:
+          - useAuth
+      - module: brand-component
+        used_fields:
+          - Brand

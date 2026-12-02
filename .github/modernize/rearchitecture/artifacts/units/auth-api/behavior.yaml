@@ -1,0 +1,39 @@
+unit: auth-api
+side_effects:
+  - source_loc: "backend/src/controllers/authController.ts:63"
+    effect: "Registration creates an organization and owner user, hashes the password, signs a JWT, and sets a session cookie."
+    must_preserve: true
+  - source_loc: "backend/src/controllers/authController.ts:125"
+    effect: "Logout clears the session cookie and returns 204."
+    must_preserve: true
+branches:
+  - source_loc: "backend/src/controllers/authController.ts:41"
+    condition: "Registration fields fail server validation."
+    behavior: "Return 400 with a validation message."
+    must_preserve: true
+  - source_loc: "backend/src/controllers/authController.ts:57"
+    condition: "Email already exists."
+    behavior: "Return 409."
+    must_preserve: true
+  - source_loc: "backend/src/controllers/authController.ts:95"
+    condition: "Credentials are missing or invalid."
+    behavior: "Return 400 for missing credentials or 401 for invalid credentials."
+    must_preserve: true
+  - source_loc: "backend/src/controllers/authController.ts:114"
+    condition: "Current user no longer exists."
+    behavior: "Clear cookie and return 401."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/src/controllers/authController.ts:61"
+    trigger: "Organization or user creation fails during registration."
+    outcome: "Attempt to remove the newly created organization, then propagate the original error."
+    contract: "Unexpected errors flow to the app 500 handler."
+    must_preserve: true
+  - source_loc: "backend/src/middleware/authMiddleware.ts:15"
+    trigger: "GET /api/auth/me has absent or invalid session."
+    outcome: "Return 401; invalid tokens also clear the cookie."
+    contract: "401 JSON {message:string}"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary: null

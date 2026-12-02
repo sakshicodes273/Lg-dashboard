@@ -1,0 +1,26 @@
+unit: auth-pages
+side_effects:
+  - source_loc: "frontend/src/pages/Login.tsx:16"
+    effect: "Submit credentials through auth context and navigate to / after success."
+    must_preserve: true
+  - source_loc: "frontend/src/pages/Register.tsx:19"
+    effect: "Submit registration data through auth context and navigate to / after success."
+    must_preserve: true
+branches:
+  - source_loc: "frontend/src/pages/Login.tsx:19"
+    condition: "Login request fails."
+    behavior: "Show request error in the form and re-enable submit."
+    must_preserve: true
+  - source_loc: "frontend/src/pages/Register.tsx:22"
+    condition: "Registration request fails."
+    behavior: "Show request error in the form and re-enable submit."
+    must_preserve: true
+error_paths:
+  - source_loc: "frontend/src/pages/Login.tsx:26"
+    trigger: "Auth request rejects."
+    outcome: "Render an alert with the thrown error message or fallback text."
+    contract: "Visible role=alert form error."
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary: null

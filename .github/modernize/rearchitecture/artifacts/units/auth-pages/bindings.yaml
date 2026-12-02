@@ -1,0 +1,21 @@
+unit: auth-pages
+bindings:
+  - type: convention
+    name: "Login route component"
+    source_loc: "frontend/src/pages/Login.tsx:7"
+    target: "Login"
+    must_appear_in_target: true
+    notes: "Uses controlled email/password inputs and AuthContext signIn."
+  - type: convention
+    name: "Registration route component"
+    source_loc: "frontend/src/pages/Register.tsx:7"
+    target: "Register"
+    must_appear_in_target: true
+    notes: "Uses controlled identity, organization, and password inputs."
+runtime_config:
+  - key: VITE_API_URL
+    source_loc: "frontend/src/services/api.ts:1"
+    source: env
+    default_value: "http://localhost:4000/api"
+    must_appear_in_target: true
+    notes: "API client base URL for authentication requests."
