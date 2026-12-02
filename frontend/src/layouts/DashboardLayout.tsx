@@ -1,19 +1,27 @@
-import { Activity, ArrowUpRight, Boxes, CircleHelp, CreditCard, LayoutDashboard, LogOut, Settings2 } from 'lucide-react'
+import { ArrowUpRight, Boxes, CircleHelp, CreditCard, LayoutDashboard, LogOut, Settings2 } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, organizationName, signOut } = useAuth()
+  const [logoutError, setLogoutError] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const isBilling = location.pathname.startsWith('/billing')
+  const currentPage = location.pathname.startsWith('/billing')
+    ? 'Billing ledger'
+    : location.pathname.startsWith('/resources')
+      ? 'Resources'
+      : 'Overview'
 
   async function handleLogout() {
+    setLogoutError(null)
     try {
       await signOut()
-    } finally {
       navigate('/login')
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Unable to log out')
     }
   }
 
@@ -29,9 +37,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <span className="nav-caption">WORKSPACE</span>
         <nav className="main-nav" aria-label="Main navigation">
           <NavLink to="/" end><LayoutDashboard size={17} /> Overview</NavLink>
-          <NavLink to="/billing"><CreditCard size={17} /> Billing ledger <span className="nav-count">4</span></NavLink>
-          <a href="#resources"><Boxes size={17} /> Resources</a>
-          <a href="#activity"><Activity size={17} /> Activity</a>
+          <NavLink to="/billing"><CreditCard size={17} /> Billing ledger</NavLink>
+          <NavLink to="/resources"><Boxes size={17} /> Resources</NavLink>
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
@@ -46,9 +53,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </aside>
       <main className="dashboard-main">
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{isBilling ? 'Billing ledger' : 'Overview'}</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{currentPage}</strong></div>
           <div className="topbar-meta"><span className="live-dot" /> All systems operational <span className="topbar-date">Updated just now</span></div>
         </header>
+        {logoutError && (
+          <div className="analytics-error" role="alert">
+            <strong>Couldn&apos;t log out</strong>
+            <span>{logoutError}</span>
+          </div>
+        )}
         <div className="page-content">{children}</div>
       </main>
     </div>

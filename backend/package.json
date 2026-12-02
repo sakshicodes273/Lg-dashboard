@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "seed:india-demo": "tsx src/scripts/seedIndiaDemoData.ts",
     "start": "node dist/server.js"
   },
   "dependencies": {
@@ -16,7 +18,8 @@
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.12.1"
+    "mongoose": "^8.12.1",
+    "redis": "^6.3.1"
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",
@@ -26,6 +29,8 @@
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^22.13.10",
     "tsx": "^4.19.3",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
   }
 }
