@@ -18,6 +18,8 @@ The Super Admin API is mounted at `/api/super-admin` and requires both a valid s
 
 Notifications use the shared `Notification` collection. `GET /api/notifications` returns only platform notices for Super Admins and only the authenticated user's organization notices for tenant users. `POST` is restricted to Super Admins and Organization Admins; the server determines platform or organization scope and does not accept a client-selected scope (unexpected fields are rejected). `PATCH /:notificationId/read` records the authenticated user's read receipt only when the notification matches their server-derived scope.
 
+`GET /api/organization/settings` returns the authenticated organization's name, ID, and status. `PATCH /api/organization/settings` is restricted to `ORG_ADMIN` and only changes the organization's name using the organization ID loaded from the authenticated user record. Other organization roles can read the profile. The frontend Help Center contains guidance matching current API behavior; support ticket submission is not configured.
+
 Billing operations can use `acquireLock(lockKey, ttlMs)` to obtain a time-limited lock. It returns a unique ownership token or `null` if another caller holds the lock. Pass that token to `releaseLock(lockKey, token)`; release succeeds only when the token still owns the lock. Redis expires abandoned locks automatically after `ttlMs`.
 
 ## Billing transactions

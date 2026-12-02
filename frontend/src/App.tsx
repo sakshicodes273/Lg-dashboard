@@ -12,6 +12,8 @@ const Resources = lazy(() => import('./pages/Resources').then(({ Resources: page
 const SuperAdminOverview = lazy(() => import('./pages/SuperAdminOverview').then(({ SuperAdminOverview: page }) => ({ default: page })))
 const OrganizationManagement = lazy(() => import('./pages/OrganizationManagement').then(({ OrganizationManagement: page }) => ({ default: page })))
 const Notifications = lazy(() => import('./pages/Notifications').then(({ Notifications: page }) => ({ default: page })))
+const OrganizationSettings = lazy(() => import('./pages/OrganizationSettings').then(({ OrganizationSettings: page }) => ({ default: page })))
+const HelpCenter = lazy(() => import('./pages/HelpCenter').then(({ HelpCenter: page }) => ({ default: page })))
 
 function PageLoading() {
   return <div className="analytics-state" role="status"><span className="loader" /> Loading page…</div>
@@ -32,6 +34,8 @@ function OrganizationRoutes() {
           <Route path="/billing" element={<BillingLedger />} />
           <Route path="/resources" element={<Resources />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/settings" element={<OrganizationSettings />} />
+          <Route path="/help" element={<HelpCenter />} />
           <Route path="*" element={<Navigate to="/organization" replace />} />
         </Routes>
       </Suspense>
@@ -78,6 +82,8 @@ export function AppRoutes() {
       <Route path="/billing" element={<Navigate to="/organization/billing" replace />} />
       <Route path="/resources" element={<Navigate to="/organization/resources" replace />} />
       <Route path="/notifications" element={<Navigate to={home === '/super-admin' ? '/super-admin/notifications' : '/organization/notifications'} replace />} />
+      <Route path="/settings" element={<Navigate to="/organization/settings" replace />} />
+      <Route path="/help" element={<Navigate to="/organization/help" replace />} />
       <Route path="*" element={<RoleRedirect />} />
     </Routes>
   )

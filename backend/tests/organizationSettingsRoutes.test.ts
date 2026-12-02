@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import jwt from 'jsonwebtoken'
+
+const mocks = vi.hoisted(() => {
+  let role = 'ORG_ADMIN'
+  const organizationId = '00000000-0000-4000-8000-000000000001'
+  const findUserById = vi.fn(() => ({
+    select: () => ({
+      lean: () => ({
+        exec: async () => ({ organizationId, role }),
+      }),
+    }),
+  }))
+  const findOrganization = vi.fn(() => ({
+    select: (fields: string) => ({
+      lean: () => ({
+        exec: async () => fields === 'status'
+          ? { status: 'active' }
+          : { name: 'Acme', organizationId, status: 'active' },
+      }),
+    }),
+  }))
+  const updateOrganization = vi.fn(() => ({
+    select: () => ({
+      lean: () => ({
+        exec: async () => ({ name: 'Updated Acme', organizationId, status: 'active' }),
+      }),
+    }),
+  }))
+  return {
+    findUserById,
+    findOrganization,
+    updateOrganization,
+    setRole: (nextRole: string) => { role = nextRole },
+  }
+})
+
+vi.mock('../src/models/User.js', () => ({
+  User: { findById: mocks.findUserById },
+  normalizeUserRole: (role: string) => ({
+    owner: 'ORG_ADMIN',
+    admin: 'ORG_ADMIN',
+    member: 'DEVELOPER',
+  }[role] ?? role),
+}))
+
+vi.mock('../src/models/Organization.js', () => ({
+  Organization: {
+    findOne: mocks.findOrganization,
+    findOneAndUpdate: mocks.updateOrganization,
+  },
+}))
+
+import app from '../src/app.js'
+
+const secret = 'organization-settings-test-secret-with-at-least-32-characters'
+const organizationId = '00000000-0000-4000-8000-000000000001'
+
+describe('organization settings routes', () => {
+  let server: ReturnType<typeof app.listen>
+  let baseUrl = ''
+  let token = ''
+
+  beforeEach(async () => {
+    vi.stubEnv('JWT_SECRET', secret)
+    mocks.setRole('ORG_ADMIN')
+    mocks.findOrganization.mockClear()
+    mocks.updateOrganization.mockClear()
+    token = jwt.sign({
+      userId: 'user-1',
+      organizationId: '00000000-0000-4000-8000-000000000099',
+      role: 'VIEWER',
+    }, secret, { expiresIn: '1h' })
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server.once('listening', resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port')
+    baseUrl = `http://127.0.0.1:${address.port}`
+  })
+
+  afterEach(async () => {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve())
+    })
+    vi.unstubAllEnvs()
+  })
+
+  function request(init: RequestInit = {}) {
+    return fetch(`${baseUrl}/api/organization/settings`, {
+      ...init,
+      headers: {
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        Cookie: `ledgerguard_session=${token}`,
+        Connection: 'close',
+        ...init.headers,
+      },
+    })
+  }
+
+  it('requires authentication and loads settings from the current database membership', async () => {
+    const unauthenticated = await fetch(`${baseUrl}/api/organization/settings`, { headers: { Connection: 'close' } })
+    expect(unauthenticated.status).toBe(401)
+
+    const response = await request()
+    expect(response.status).toBe(200)
+    expect(mocks.findOrganization).toHaveBeenLastCalledWith({ organizationId })
+    expect(await response.json()).toEqual({
+      organization: { name: 'Acme', organizationId, status: 'active' },
+    })
+  })
+
+  it('allows only organization admins to edit the organization name', async () => {
+    const response = await request({ method: 'PATCH', body: JSON.stringify({ name: 'Updated Acme' }) })
+    expect(response.status).toBe(200)
+    expect(mocks.updateOrganization).toHaveBeenCalledWith(
+      { organizationId },
+      { $set: { name: 'Updated Acme' } },
+      { new: true, runValidators: true },
+    )
+
+    mocks.setRole('VIEWER')
+    const denied = await request({ method: 'PATCH', body: JSON.stringify({ name: 'Blocked' }) })
+    expect(denied.status).toBe(403)
+    expect(mocks.updateOrganization).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects organization IDs supplied in settings requests', async () => {
+    const response = await request({
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Spoof', organizationId: '00000000-0000-4000-8000-000000000099' }),
+    })
+    expect(response.status).toBe(400)
+    expect(mocks.updateOrganization).not.toHaveBeenCalled()
+  })
+})

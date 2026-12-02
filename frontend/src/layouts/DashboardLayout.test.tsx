@@ -15,7 +15,7 @@ vi.mock('../context/AuthContext', () => ({
       name: 'Ledger Owner',
       email: 'owner@example.com',
       organizationId: 'org-1',
-      role: 'owner',
+      role: 'ORG_ADMIN',
     },
     organizationName: 'Example Organization',
     signOut: mocks.signOut,
@@ -60,5 +60,12 @@ describe('DashboardLayout logout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
     await waitFor(() => expect(screen.getByText('Login route')).toBeTruthy())
+  })
+
+  it('links Settings and Help Center to workspace pages', () => {
+    renderLayout()
+
+    expect(screen.getByRole('link', { name: /settings/i }).getAttribute('href')).toBe('/organization/settings')
+    expect(screen.getByRole('link', { name: /help center/i }).getAttribute('href')).toBe('/organization/help')
   })
 })

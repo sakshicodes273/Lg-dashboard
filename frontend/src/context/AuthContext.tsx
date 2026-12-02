@@ -8,6 +8,7 @@ interface AuthContextValue {
   loading: boolean
   signIn: (email: string, password: string) => Promise<User>
   signUp: (name: string, email: string, password: string, organizationName: string) => Promise<void>
+  updateOrganizationName: (name: string) => void
   signOut: () => Promise<void>
 }
 
@@ -53,8 +54,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOrganizationName('')
   }
 
+  function updateOrganizationName(name: string) {
+    setOrganizationName(name)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, organizationName, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, organizationName, loading, signIn, signUp, updateOrganizationName, signOut }}>
       {children}
     </AuthContext.Provider>
   )

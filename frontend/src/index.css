@@ -364,6 +364,33 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .notification-title-row time { flex: 0 0 auto; color: #718894; font-size: 9px; }
 .notification-copy p { margin: 7px 0 0; color: #91a5af; font-size: 11px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .notification-read-button { flex: 0 0 auto; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.settings-panel { min-width: 0; min-height: 250px; }
+.settings-panel > .panel-heading > svg { color: #72d3cd; }
+.settings-form { margin-top: 20px; }
+.settings-form input[readonly] { color: #879ca6; background: rgba(7, 19, 31, .55); }
+.settings-form input:disabled { opacity: .8; }
+.settings-form .resource-add-button { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; }
+.settings-meta { display: flex; align-items: center; justify-content: space-between; color: #8196a1; font-size: 10px; }
+.settings-readonly-note, .help-support-note { margin: 2px 0 0; color: #718894; font-size: 10px; line-height: 1.6; }
+.settings-account-details { display: grid; gap: 0; margin: 22px 0 0; }
+.settings-account-details > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(149, 183, 199, .08); }
+.settings-account-details dt { color: #8196a1; font-size: 10px; }
+.settings-account-details dd { margin: 0; color: #d3e0e3; font-size: 10px; text-align: right; text-transform: capitalize; }
+.help-search-toolbar { margin-bottom: 12px; }
+.help-article-list { display: grid; gap: 9px; }
+.help-article { padding: 15px 16px; }
+.help-article summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
+.help-article summary::-webkit-details-marker { display: none; }
+.help-article summary::after { content: '+'; margin-left: auto; color: var(--cyan); font-size: 18px; }
+.help-article[open] summary::after { content: '−'; }
+.help-article summary span { display: grid; gap: 5px; }
+.help-article summary small { color: #62b9b8; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; }
+.help-article summary strong { color: #dce8e9; font-size: 12px; font-weight: 500; }
+.help-article > p { margin: 14px 0 8px; color: #91a5af; font-size: 11px; line-height: 1.7; }
+.help-article > a { color: var(--cyan); font-size: 10px; text-decoration: none; }
+.help-article > a:hover { color: #a0efea; }
+.help-support-note { margin-top: 15px; }
 
 @media (min-width: 1500px) { .page-content { padding-top: 42px; }.metric-card { padding: 19px 19px 16px; }.usage-chart { height: 215px; } }
 @media (max-width: 1050px) {
@@ -404,6 +431,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .organization-create-form { align-items: stretch; flex-wrap: wrap; }.organization-create-form label { width: 100%; }.organization-create-form input { flex: 1 1 100%; }.platform-filter-row { align-items: stretch; flex-direction: column; }.platform-search { width: 100%; }.platform-pagination { align-items: flex-start; flex-direction: column; }.platform-metric-grid { grid-template-columns: 1fr; }.platform-table { min-width: 600px; }.platform-table-panel { overflow-x: auto; }.platform-table .platform-action-button { width: auto; padding: 0 9px; font-size: 9px; }
   .notification-item { flex-wrap: wrap; padding: 13px 11px; }.notification-title-row { align-items: flex-start; flex-direction: column; gap: 5px; }.notification-read-button { margin-left: 19px; }.notification-compose-button { width: 34px; padding: 0; overflow: hidden; font-size: 0; }.notifications-panel .platform-filter-row { align-items: flex-start; }
   .platform-pagination .quiet-button, .platform-heading-action { width: auto; padding: 0 10px; overflow: visible; font-size: 9px; }
+  .settings-grid { grid-template-columns: 1fr; }.help-search-toolbar { align-items: stretch; }.help-search-toolbar .platform-search { width: 100%; }
   .metric-grid { gap: 8px; }.metric-card { min-height: 108px; padding: 12px 11px 10px; }.metric-card-top { font-size: 10px; }.metric-icon { width: 25px; height: 25px; }.metric-icon svg { width: 14px; }.metric-value { margin: 14px 0 10px; font-size: 21px; }.metric-foot { font-size: 8px; }
   .charts-grid { grid-template-columns: 1fr; gap: 9px; margin-top: 9px; }.chart-panel { padding: 14px 13px 12px; }.usage-chart { height: 175px; margin-top: 16px; }.bar-chart { gap: 2px; }.resource-list { gap: 10px; margin-top: 16px; }
   .dashboard-footer-note { align-items: flex-start; flex-direction: column; }

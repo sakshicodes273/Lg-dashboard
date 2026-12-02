@@ -10,6 +10,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Separate `/super-admin/*` and `/organization/*` protected application panels with role-based login redirects.
 - Super Admin organization overview, searchable/paginated organization registry, organization creation, and activation/suspension.
 - Database-backed platform and organization notifications with per-user read state.
+- Organization settings with role-limited profile edits and a searchable Help Center.
 - Tenant-scoped usage analytics, resource details, comparisons, and billing insights.
 - Date-range and resource-type filters, interactive usage and spending charts, and responsive dashboard layouts.
 - Filtered CSV export of resource analytics (up to 10,000 rows per export).
@@ -106,6 +107,7 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Super Admin | `POST /super-admin/organizations`, `PATCH /super-admin/organizations/:organizationId` — create, rename, suspend, or activate organizations. |
 | Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
 | Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |
+| Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name. |
 
 Analytics and billing endpoints derive the organization from the authenticated user's current database membership. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
 

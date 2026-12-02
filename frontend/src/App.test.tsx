@@ -49,6 +49,14 @@ vi.mock('./pages/Notifications', () => ({
   Notifications: () => <div>Notifications page stub</div>,
 }))
 
+vi.mock('./pages/OrganizationSettings', () => ({
+  OrganizationSettings: () => <div>Organization settings stub</div>,
+}))
+
+vi.mock('./pages/HelpCenter', () => ({
+  HelpCenter: () => <div>Help center stub</div>,
+}))
+
 import { AppRoutes } from './App'
 
 function LocationProbe() {
@@ -118,5 +126,15 @@ describe('role-based panel routing', () => {
     mocks.setUser({ role: 'SUPER_ADMIN' })
     renderRoutes('/super-admin/notifications')
     expect(await screen.findByText('Notifications page stub')).toBeTruthy()
+  })
+
+  it('routes organization settings and Help Center to their protected pages', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    const settings = renderRoutes('/organization/settings')
+    expect(await screen.findByText('Organization settings stub')).toBeTruthy()
+    settings.unmount()
+
+    renderRoutes('/organization/help')
+    expect(await screen.findByText('Help center stub')).toBeTruthy()
   })
 })

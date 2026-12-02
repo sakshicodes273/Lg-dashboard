@@ -23,6 +23,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       ? 'Resources'
       : location.pathname.startsWith('/organization/notifications')
         ? 'Notifications'
+        : location.pathname.startsWith('/organization/settings')
+          ? 'Settings'
+          : location.pathname.startsWith('/organization/help')
+            ? 'Help center'
       : 'Overview'
 
   async function handleLogout() {
@@ -50,11 +54,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <NavLink to="/organization/billing"><CreditCard size={17} /> Billing ledger</NavLink>
           <NavLink to="/organization/resources"><Boxes size={17} /> Resources</NavLink>
           <NavLink to="/organization/notifications"><Bell size={17} /> Notifications</NavLink>
+          <NavLink to="/organization/settings"><Settings2 size={17} /> Settings</NavLink>
+          <NavLink to="/organization/help"><CircleHelp size={17} /> Help center</NavLink>
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
-          <a href="#help"><CircleHelp size={17} /> Help center</a>
-          <a href="#settings"><Settings2 size={17} /> Settings</a>
           <div className="account-row">
             <div className="avatar">{user?.name.slice(0, 1).toUpperCase() ?? 'L'}</div>
             <div className="account-copy"><strong>{user?.name}</strong><span>{user?.email}</span></div>
