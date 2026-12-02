@@ -7,9 +7,9 @@ import { OrganizationInvitation } from '../models/OrganizationInvitation.js'
 import { User } from '../models/User.js'
 
 const memberRoles = [
-  { role: 'BILLING_MANAGER', name: 'Demo Billing Manager', suffix: 'billing' },
-  { role: 'DEVELOPER', name: 'Demo Developer', suffix: 'developer' },
-  { role: 'VIEWER', name: 'Demo Viewer', suffix: 'viewer' },
+  { role: 'BILLING_MANAGER', name: 'Aarav Kulkarni (Demo)', suffix: 'billing' },
+  { role: 'DEVELOPER', name: 'Ananya Iyer (Demo)', suffix: 'developer' },
+  { role: 'VIEWER', name: 'Rohan Mehta (Demo)', suffix: 'viewer' },
 ] as const
 
 const invitationRole = 'DEVELOPER'
@@ -53,6 +53,10 @@ async function createDemoMembers(organizationId: string): Promise<number> {
       if (existing.organizationId !== organizationId || existing.isDemoData !== true) {
         throw new Error(`Refusing to overwrite an existing account at ${email}`)
       }
+      await User.updateOne(
+        { email, organizationId, isDemoData: true },
+        { $set: { name: sample.name, role: sample.role } },
+      ).exec()
       continue
     }
 

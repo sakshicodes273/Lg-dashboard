@@ -371,6 +371,14 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .settings-form input[readonly] { color: #879ca6; background: rgba(7, 19, 31, .55); }
 .settings-form input:disabled { opacity: .8; }
 .settings-form .resource-add-button { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; }
+.india-profile-fields { display: grid; gap: 11px; margin: 3px 0; padding: 12px; border: 1px solid rgba(149, 183, 199, .12); border-radius: 5px; }
+.india-profile-fields legend { padding: 0 6px; color: #b7c8ce; font-size: 10px; font-weight: 600; }
+.india-profile-fields legend span { margin-left: 6px; color: #728995; font-size: 8px; font-weight: 400; text-transform: uppercase; }
+.india-profile-fields label { display: flex; flex-direction: column; gap: 6px; color: #a9bbc2; font-size: 9px; font-weight: 600; }
+.india-profile-fields input, .india-profile-fields select, .india-profile-fields textarea { width: 100%; min-width: 0; padding: 9px 10px; color: #d5e0e3; color-scheme: dark; background: rgba(17, 39, 55, .8); border: 1px solid rgba(149, 183, 199, .16); border-radius: 4px; font-size: 10px; }
+.india-profile-fields textarea { resize: vertical; }
+.india-profile-fields input:disabled, .india-profile-fields select:disabled, .india-profile-fields textarea:disabled { opacity: .75; }
+.india-profile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .settings-meta { display: flex; align-items: center; justify-content: space-between; color: #8196a1; font-size: 10px; }
 .settings-readonly-note, .help-support-note { margin: 2px 0 0; color: #718894; font-size: 10px; line-height: 1.6; }
 .settings-account-details { display: grid; gap: 0; margin: 22px 0 0; }

@@ -132,4 +132,66 @@ describe('organization settings routes', () => {
     expect(response.status).toBe(400)
     expect(mocks.updateOrganization).not.toHaveBeenCalled()
   })
+
+  it('saves optional Indian business fields while deriving the organization from membership', async () => {
+    const response = await request({
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: 'Updated Acme',
+        legalName: 'Acme Technologies Private Limited',
+        address: '12 MG Road',
+        city: 'Bengaluru',
+        stateUt: 'Karnataka',
+        pinCode: '560001',
+        gstin: '29abcde1234f1z5',
+        pan: 'abcde1234f',
+        contactPhone: '+91 98765 43210',
+      }),
+    })
+    expect(response.status).toBe(200)
+    expect(mocks.updateOrganization).toHaveBeenCalledWith(
+      { organizationId },
+      {
+        $set: {
+          name: 'Updated Acme',
+          legalName: 'Acme Technologies Private Limited',
+          address: '12 MG Road',
+          city: 'Bengaluru',
+          stateUt: 'Karnataka',
+          pinCode: '560001',
+          gstin: '29ABCDE1234F1Z5',
+          pan: 'ABCDE1234F',
+          contactPhone: '+91 98765 43210',
+        },
+      },
+      { new: true, runValidators: true },
+    )
+  })
+
+  it.each([
+    { pinCode: '12345' },
+    { gstin: 'invalid' },
+    { pan: 'invalid' },
+    { stateUt: 'Not an Indian state' },
+  ])('rejects malformed optional Indian organization details: %o', async (invalidField) => {
+    const response = await request({
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Updated Acme', ...invalidField }),
+    })
+    expect(response.status).toBe(400)
+    expect(mocks.updateOrganization).not.toHaveBeenCalled()
+  })
+
+  it('clears optional profile values when they are submitted empty', async () => {
+    const response = await request({
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Updated Acme', legalName: '' }),
+    })
+    expect(response.status).toBe(200)
+    expect(mocks.updateOrganization).toHaveBeenCalledWith(
+      { organizationId },
+      { $set: { name: 'Updated Acme' }, $unset: { legalName: 1 } },
+      { new: true, runValidators: true },
+    )
+  })
 })

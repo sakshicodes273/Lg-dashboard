@@ -79,7 +79,7 @@ async function seedIndiaDemoData(): Promise<void> {
   }
 
   const mongoUri = getMongoUri()
-  const mongoHost = new URL(mongoUri).hostname
+  const mongoHost = new URL(mongoUri).hostname.replace(/^\[|\]$/g, '')
   if (!['localhost', '127.0.0.1', '::1'].includes(mongoHost)) {
     throw new Error('The India demo seed command only supports a local MongoDB connection')
   }

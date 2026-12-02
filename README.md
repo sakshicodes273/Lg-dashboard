@@ -10,7 +10,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Separate `/super-admin/*` and `/organization/*` protected application panels with role-based login redirects.
 - Super Admin organization overview, searchable/paginated organization registry, organization creation, and activation/suspension.
 - Database-backed platform and organization notifications with per-user read state.
-- Organization settings with role-limited profile edits and a searchable Help Center.
+- Organization settings with role-limited profile edits, optional India business details, and a searchable Help Center.
 - Tenant-scoped member directory, Organization-Admin-only membership controls, and hashed single-use invitation links that expire after seven days.
 - Tenant-scoped usage analytics, resource details, comparisons, and billing insights.
 - Date-range and resource-type filters, interactive usage and spending charts, and responsive dashboard layouts.
@@ -108,7 +108,7 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Super Admin | `POST /super-admin/organizations`, `PATCH /super-admin/organizations/:organizationId` — create, rename, suspend, or activate organizations. |
 | Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
 | Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |
-| Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name. |
+| Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name and optional India business/contact details. |
 | Workspace team | `GET /organization/team` — searchable/paginated members for the authenticated organization; `PATCH` and `DELETE /organization/team/:userId` are Organization-Admin-only. |
 | Workspace invitations | `GET`/`POST /organization/team/invitations`, `DELETE /organization/team/invitations/:invitationId` — manage organization-scoped invitations. `POST /organization/team/invitations/accept` accepts a one-time token without requiring a session. |
 

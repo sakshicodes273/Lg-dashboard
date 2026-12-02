@@ -35,7 +35,7 @@ const helpArticles = [
   {
     title: 'Who can change the organization profile?',
     category: 'Workspace',
-    content: 'Organization Admins can update the organization name. Other organization roles can review profile details but cannot change them.',
+    content: 'Organization Admins can update the organization name and optional India business/contact details. GSTIN, PAN, and PIN code formats are checked when provided. Other organization roles can review profile details but cannot change them.',
     to: '/organization/settings',
     link: 'Open organization settings',
   },

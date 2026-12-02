@@ -9,8 +9,8 @@ const mocks = vi.hoisted(() => {
   const updateOrganizationName = vi.fn()
   const apiRequest = vi.fn(async (_path: string, options?: RequestInit) => {
     if (options?.method === 'PATCH') {
-      const body = JSON.parse(String(options.body)) as { name: string }
-      return { organization: { name: body.name, organizationId: '00000000-0000-4000-8000-000000000001', status: 'active' } }
+      const body = JSON.parse(String(options.body)) as Record<string, string>
+      return { organization: { ...body, organizationId: '00000000-0000-4000-8000-000000000001', status: 'active' } }
     }
     return { organization: { name: 'Acme', organizationId: '00000000-0000-4000-8000-000000000001', status: 'active' } }
   })
@@ -52,7 +52,17 @@ describe('organization settings and help center', () => {
     await waitFor(() => {
       expect(mocks.apiRequest).toHaveBeenCalledWith('/organization/settings', {
         method: 'PATCH',
-        body: JSON.stringify({ name: 'Acme Cloud' }),
+        body: JSON.stringify({
+          name: 'Acme Cloud',
+          legalName: '',
+          address: '',
+          city: '',
+          stateUt: '',
+          pinCode: '',
+          gstin: '',
+          pan: '',
+          contactPhone: '',
+        }),
       })
     })
     expect(mocks.updateOrganizationName).toHaveBeenCalledWith('Acme Cloud')
@@ -66,6 +76,33 @@ describe('organization settings and help center', () => {
     const nameInput = await screen.findByLabelText('Organization name')
     expect((nameInput as HTMLInputElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: /save changes/i })).toBeNull()
+  })
+
+  it('saves optional India profile details with uppercase tax identifiers', async () => {
+    render(<OrganizationSettings />)
+    fireEvent.change(await screen.findByLabelText('Legal business name'), { target: { value: 'Acme India Private Limited' } })
+    fireEvent.change(screen.getByLabelText('State / Union Territory'), { target: { value: 'Karnataka' } })
+    fireEvent.change(screen.getByLabelText('PIN code'), { target: { value: '560001' } })
+    fireEvent.change(screen.getByLabelText('GSTIN'), { target: { value: '29abcde1234f1z5' } })
+    fireEvent.change(screen.getByLabelText('PAN'), { target: { value: 'abcde1234f' } })
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenLastCalledWith('/organization/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: 'Acme',
+          legalName: 'Acme India Private Limited',
+          address: '',
+          city: '',
+          stateUt: 'Karnataka',
+          pinCode: '560001',
+          gstin: '29ABCDE1234F1Z5',
+          pan: 'ABCDE1234F',
+          contactPhone: '',
+        }),
+      })
+    })
   })
 
   it('filters help articles and links answers to existing workspace pages', async () => {
