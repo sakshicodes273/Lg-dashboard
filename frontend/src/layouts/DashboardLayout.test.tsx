@@ -65,7 +65,7 @@ describe('DashboardLayout logout', () => {
   it('links Settings and Help Center to workspace pages', () => {
     renderLayout()
 
-    expect(screen.getByRole('link', { name: /settings/i }).getAttribute('href')).toBe('/organization/settings')
+    expect(screen.getByRole('link', { name: /organization profile/i }).getAttribute('href')).toBe('/organization/settings')
     expect(screen.getByRole('link', { name: /help center/i }).getAttribute('href')).toBe('/organization/help')
   })
 })

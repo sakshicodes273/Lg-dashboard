@@ -57,6 +57,14 @@ vi.mock('./pages/HelpCenter', () => ({
   HelpCenter: () => <div>Help center stub</div>,
 }))
 
+vi.mock('./pages/OrganizationTeam', () => ({
+  OrganizationTeam: ({ view }: { view: string }) => <div>{view === 'invitations' ? 'Member invitations stub' : 'Team members stub'}</div>,
+}))
+
+vi.mock('./pages/AcceptInvitation', () => ({
+  AcceptInvitation: () => <div>Accept invitation stub</div>,
+}))
+
 import { AppRoutes } from './App'
 
 function LocationProbe() {
@@ -136,5 +144,20 @@ describe('role-based panel routing', () => {
 
     renderRoutes('/organization/help')
     expect(await screen.findByText('Help center stub')).toBeTruthy()
+  })
+
+  it('routes member management through the protected organization panel', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    const members = renderRoutes('/organization/team')
+    expect(await screen.findByText('Team members stub')).toBeTruthy()
+    members.unmount()
+
+    renderRoutes('/organization/team/invitations')
+    expect(await screen.findByText('Member invitations stub')).toBeTruthy()
+  })
+
+  it('keeps the invitation acceptance form available from a secure invite link', async () => {
+    renderRoutes('/accept-invitation')
+    expect(await screen.findByText('Accept invitation stub')).toBeTruthy()
   })
 })

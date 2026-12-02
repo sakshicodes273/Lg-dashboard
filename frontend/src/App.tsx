@@ -14,6 +14,8 @@ const OrganizationManagement = lazy(() => import('./pages/OrganizationManagement
 const Notifications = lazy(() => import('./pages/Notifications').then(({ Notifications: page }) => ({ default: page })))
 const OrganizationSettings = lazy(() => import('./pages/OrganizationSettings').then(({ OrganizationSettings: page }) => ({ default: page })))
 const HelpCenter = lazy(() => import('./pages/HelpCenter').then(({ HelpCenter: page }) => ({ default: page })))
+const OrganizationTeam = lazy(() => import('./pages/OrganizationTeam').then(({ OrganizationTeam: page }) => ({ default: page })))
+const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
 
 function PageLoading() {
   return <div className="analytics-state" role="status"><span className="loader" /> Loading page…</div>
@@ -35,6 +37,8 @@ function OrganizationRoutes() {
           <Route path="/resources" element={<Resources />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<OrganizationSettings />} />
+          <Route path="/team" element={<OrganizationTeam view="members" />} />
+          <Route path="/team/invitations" element={<OrganizationTeam view="invitations" />} />
           <Route path="/help" element={<HelpCenter />} />
           <Route path="*" element={<Navigate to="/organization" replace />} />
         </Routes>
@@ -77,6 +81,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to={home} replace /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to={home} replace /> : <Register />} />
+      <Route path="/accept-invitation" element={<AcceptInvitation />} />
       <Route path="/super-admin/*" element={<SuperAdminRoutes />} />
       <Route path="/organization/*" element={<OrganizationRoutes />} />
       <Route path="/billing" element={<Navigate to="/organization/billing" replace />} />

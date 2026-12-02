@@ -39,6 +39,20 @@ const helpArticles = [
     to: '/organization/settings',
     link: 'Open organization settings',
   },
+  {
+    title: 'How do I add someone to my organization?',
+    category: 'Workspace',
+    content: 'Organization Admins can create an invitation from Member Invitations. Copy the generated link and send it directly to the invitee; LedgerGuard does not send invitation emails. Links expire after seven days and can be accepted once.',
+    to: '/organization/team/invitations',
+    link: 'Manage member invitations',
+  },
+  {
+    title: 'Who can manage team membership?',
+    category: 'Workspace',
+    content: 'Organization members can view their organization directory. Only Organization Admins can change a member role or remove a member. At least one Organization Admin must remain in the organization.',
+    to: '/organization/team',
+    link: 'Open team members',
+  },
 ]
 
 export function HelpCenter() {
@@ -54,7 +68,7 @@ export function HelpCenter() {
   return (
     <>
       <div className="page-heading">
-        <div><span className="section-label">LEDGERGUARD HELP</span><h1>Help center</h1><p>Answers about the current workspace, billing ledger, resources, and analytics.</p></div>
+        <div><span className="section-label">LEDGERGUARD HELP</span><h1>Help center</h1><p>Answers about workspace membership, billing ledger, resources, and analytics.</p></div>
       </div>
       <div className="analytics-toolbar help-search-toolbar">
         <div className="analytics-toolbar-title"><BookOpen size={16} /> Search help articles</div>

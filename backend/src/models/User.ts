@@ -11,6 +11,9 @@ export interface UserRecord {
   password: string
   organizationId?: string
   role: StoredUserRole
+  isDemoData?: boolean
+  createdAt?: Date
+  updatedAt?: Date
 }
 
 export function normalizeUserRole(role: string): UserRole | null {
@@ -37,6 +40,7 @@ const userSchema = new Schema<UserRecord>(
       default: 'ORG_ADMIN',
       required: true,
     },
+    isDemoData: { type: Boolean, default: false, select: false },
   },
   { timestamps: true },
 )

@@ -9,6 +9,7 @@
     "test": "vitest run",
     "bootstrap:super-admin": "tsx src/scripts/bootstrapSuperAdmin.ts",
     "seed:india-demo": "tsx src/scripts/seedIndiaDemoData.ts",
+    "seed:workspace-demo": "tsx src/scripts/seedWorkspaceDemoData.ts",
     "start": "node dist/server.js"
   },
   "dependencies": {

@@ -11,6 +11,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Super Admin organization overview, searchable/paginated organization registry, organization creation, and activation/suspension.
 - Database-backed platform and organization notifications with per-user read state.
 - Organization settings with role-limited profile edits and a searchable Help Center.
+- Tenant-scoped member directory, Organization-Admin-only membership controls, and hashed single-use invitation links that expire after seven days.
 - Tenant-scoped usage analytics, resource details, comparisons, and billing insights.
 - Date-range and resource-type filters, interactive usage and spending charts, and responsive dashboard layouts.
 - Filtered CSV export of resource analytics (up to 10,000 rows per export).
@@ -85,7 +86,7 @@ npm ci
 npm run dev
 ```
 
-Open the local Vite URL printed in the frontend terminal. Registering creates an organization and its owner account. The application does not automatically add sample usage or billing records. The optional `npm run seed:india-demo` command is for local demonstration only; it refuses production mode and non-local MongoDB.
+Open the local Vite URL printed in the frontend terminal. Registering creates an organization and its owner account. The application does not automatically add sample usage or billing records. The optional `npm run seed:workspace-demo` command adds clearly marked demo-only members and an invitation to local MongoDB; it does not create billing or usage records. The separate `npm run seed:india-demo` command creates labeled demo usage and billing records and is also restricted to local MongoDB.
 
 To grant platform access, first create a regular user account and then promote it using the documented `bootstrap:super-admin` command in [backend/README.md](./backend/README.md). Sign-in and route redirects select the platform or organization panel from the current server-authenticated role.
 
@@ -108,10 +109,12 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
 | Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |
 | Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name. |
+| Workspace team | `GET /organization/team` — searchable/paginated members for the authenticated organization; `PATCH` and `DELETE /organization/team/:userId` are Organization-Admin-only. |
+| Workspace invitations | `GET`/`POST /organization/team/invitations`, `DELETE /organization/team/invitations/:invitationId` — manage organization-scoped invitations. `POST /organization/team/invitations/accept` accepts a one-time token without requiring a session. |
 
 Analytics and billing endpoints derive the organization from the authenticated user's current database membership. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
 
-Super Admin endpoints require a current `SUPER_ADMIN` role loaded from the shared user database. Organization users cannot access platform endpoints. Organization lifecycle creation and access controls are available; user invitations/management and subscription billing are not yet part of this phase.
+Super Admin endpoints require a current `SUPER_ADMIN` role loaded from the shared user database. Organization users cannot access platform endpoints. Organization lifecycle creation and access controls are available; organization member management is scoped to the current membership and invitations are not sent by email.
 
 Usage creation/listing currently exists in the backend analytics service but is not exposed as a usage-record HTTP API. Billing transactions remain pending until a payment-processing integration updates their status; creating a transaction does not charge a payment method.
 
