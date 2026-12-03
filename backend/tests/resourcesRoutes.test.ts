@@ -183,4 +183,18 @@ describe('managed resources routes', () => {
     expect(platformAdminTenantRequest.status).toBe(403)
     expect(mocks.listManagedResources).toHaveBeenCalledTimes(1)
   })
+
+  it('allows billing managers to read inventory but not change resources', async () => {
+    mocks.userRole = 'BILLING_MANAGER'
+    const listed = await request('/')
+    expect(listed.status).toBe(200)
+    expect(mocks.listManagedResources).toHaveBeenCalledWith(mocks.tenantConnection, organizationId)
+
+    const denied = await request('/', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Blocked', resourceType: 'compute' }),
+    })
+    expect(denied.status).toBe(403)
+    expect(mocks.createManagedResource).not.toHaveBeenCalled()
+  })
 })

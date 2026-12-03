@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
+  role: 'ORG_ADMIN',
 }))
 
 vi.mock('../context/AuthContext', () => ({
@@ -15,7 +16,7 @@ vi.mock('../context/AuthContext', () => ({
       name: 'Ledger Owner',
       email: 'owner@example.com',
       organizationId: 'org-1',
-      role: 'ORG_ADMIN',
+      role: mocks.role,
     },
     organizationName: 'Example Organization',
     signOut: mocks.signOut,
@@ -38,6 +39,7 @@ function renderLayout() {
 describe('DashboardLayout logout', () => {
   beforeEach(() => {
     mocks.signOut.mockReset()
+    mocks.role = 'ORG_ADMIN'
   })
 
   afterEach(cleanup)
@@ -62,10 +64,20 @@ describe('DashboardLayout logout', () => {
     await waitFor(() => expect(screen.getByText('Login route')).toBeTruthy())
   })
 
-  it('links Settings and Help Center to workspace pages', () => {
+  it('links organization profile and support center to workspace pages', () => {
     renderLayout()
 
     expect(screen.getByRole('link', { name: /organization profile/i }).getAttribute('href')).toBe('/organization/settings')
-    expect(screen.getByRole('link', { name: /help center/i }).getAttribute('href')).toBe('/organization/help')
+    expect(screen.getByRole('link', { name: /support center/i }).getAttribute('href')).toBe('/organization/help')
+  })
+
+  it('shows only permitted navigation to a viewer', () => {
+    mocks.role = 'VIEWER'
+    renderLayout()
+
+    expect(screen.getByRole('link', { name: /billing ledger/i })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /resource inventory/i })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /invite members/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /budget management/i })).toBeNull()
   })
 })

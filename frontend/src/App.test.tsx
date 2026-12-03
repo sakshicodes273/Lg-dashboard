@@ -156,6 +156,36 @@ describe('role-based panel routing', () => {
     expect(await screen.findByText('Member invitations stub')).toBeTruthy()
   })
 
+  it('limits role-specific organization modules without blocking permitted modules', async () => {
+    mocks.setUser({ role: 'BILLING_MANAGER' })
+    const billingManager = renderRoutes('/organization/team/invitations')
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization'))
+    expect(await screen.findByText('Organization dashboard stub')).toBeTruthy()
+    billingManager.unmount()
+
+    mocks.setUser({ role: 'DEVELOPER' })
+    const developer = renderRoutes('/organization/invoices')
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization'))
+    expect(await screen.findByText('Organization dashboard stub')).toBeTruthy()
+    developer.unmount()
+
+    const permittedDeveloperPage = renderRoutes('/organization/resources')
+    expect(await screen.findByText('Resources stub')).toBeTruthy()
+    permittedDeveloperPage.unmount()
+
+    mocks.setUser({ role: 'VIEWER' })
+    const viewer = renderRoutes('/organization/team/invitations')
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization'))
+    expect(await screen.findByText('Organization dashboard stub')).toBeTruthy()
+  })
+
+  it('routes super-admin modules through the restricted platform panel', async () => {
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    renderRoutes('/super-admin/security')
+
+    expect(await screen.findByRole('heading', { name: 'Security Center' })).toBeTruthy()
+  })
+
   it('keeps the invitation acceptance form available from a secure invite link', async () => {
     renderRoutes('/accept-invitation')
     expect(await screen.findByText('Accept invitation stub')).toBeTruthy()
