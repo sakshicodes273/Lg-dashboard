@@ -1,8 +1,9 @@
-import { ArrowUpRight, Bell, Boxes, Building2, CircleHelp, CreditCard, LayoutDashboard, LogOut, MailPlus, Users } from 'lucide-react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Bell, LogOut, Menu, PanelLeftClose, UserRound } from 'lucide-react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
+import { canAccessModule, organizationNavigation } from '../navigation'
 
 const roleLabels = {
   SUPER_ADMIN: 'Super Admin',
@@ -15,23 +16,19 @@ const roleLabels = {
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, organizationName, signOut } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const currentPage = location.pathname.startsWith('/organization/team/invitations')
-    ? 'Member invitations'
-    : location.pathname.startsWith('/organization/team')
-      ? 'Team members'
-      : location.pathname.startsWith('/organization/billing')
-      ? 'Billing ledger'
-      : location.pathname.startsWith('/organization/resources')
-        ? 'Resources'
-        : location.pathname.startsWith('/organization/notifications')
-          ? 'Notifications'
-          : location.pathname.startsWith('/organization/settings')
-            ? 'Organization profile'
-            : location.pathname.startsWith('/organization/help')
-              ? 'Help center'
-              : 'Overview'
+  const navigationItem = user
+    ? [...organizationNavigation]
+      .filter((item) => canAccessModule(user.role, item))
+      .sort((left, right) => right.path.length - left.path.length)
+      .find((item) => item.path === '/organization'
+        ? location.pathname === item.path || location.pathname === `${item.path}/`
+        : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`))
+    : undefined
+  const currentPage = navigationItem?.label ?? 'Overview'
 
   async function handleLogout() {
     setLogoutError(null)
@@ -44,27 +41,51 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="dashboard-shell">
-      <aside className="sidebar">
-        <Brand />
+    <div className={`dashboard-shell${collapsed ? ' sidebar-collapsed' : ''}`}>
+      <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}${mobileNavigationOpen ? ' mobile-open' : ''}`}>
+        <div className="sidebar-heading">
+          <Brand />
+          <button
+            type="button"
+            className="icon-button sidebar-toggle"
+            aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            <PanelLeftClose size={17} />
+          </button>
+          <button
+            type="button"
+            className="icon-button mobile-menu-toggle"
+            aria-label={mobileNavigationOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileNavigationOpen}
+            onClick={() => setMobileNavigationOpen((value) => !value)}
+          >
+            <Menu size={18} />
+          </button>
+        </div>
         <div className="workspace-switcher">
           <div className="workspace-icon">{(organizationName || 'L').slice(0, 1).toUpperCase()}</div>
           <div className="workspace-copy"><strong>{organizationName || 'Your workspace'}</strong><span>{user ? roleLabels[user.role] : 'Organization workspace'}</span></div>
-          <ArrowUpRight size={15} />
         </div>
-        <span className="nav-caption">WORKSPACE</span>
-        <nav className="main-nav" aria-label="Main navigation">
-          <NavLink to="/organization" end><LayoutDashboard size={17} /> Overview</NavLink>
-          <span className="nav-caption">WORKSPACE MANAGEMENT</span>
-          <NavLink to="/organization/settings"><Building2 size={17} /> Organization profile</NavLink>
-          <NavLink to="/organization/team"><Users size={17} /> Team members</NavLink>
-          {user?.role === 'ORG_ADMIN' && <NavLink to="/organization/team/invitations"><MailPlus size={17} /> Member invitations</NavLink>}
-          <span className="nav-caption">OPERATIONS</span>
-          <NavLink to="/organization/billing"><CreditCard size={17} /> Billing ledger</NavLink>
-          <NavLink to="/organization/resources"><Boxes size={17} /> Resources</NavLink>
-          <span className="nav-caption">SUPPORT</span>
-          <NavLink to="/organization/notifications"><Bell size={17} /> Notifications</NavLink>
-          <NavLink to="/organization/help"><CircleHelp size={17} /> Help center</NavLink>
+        <nav className="main-nav" aria-label="Organization navigation">
+          {organizationNavigation.filter((item) => user && canAccessModule(user.role, item)).map((item, index, visibleItems) => {
+            const startsSection = index === 0 || item.section !== visibleItems[index - 1].section
+            const Icon = item.icon
+            return (
+              <div className="navigation-entry" key={item.key}>
+                {startsSection && <span className="nav-caption">{item.section}</span>}
+                <NavLink
+                  to={item.path}
+                  end={item.path === '/organization'}
+                  title={collapsed ? item.label : undefined}
+                  onClick={() => setMobileNavigationOpen(false)}
+                >
+                  <Icon size={17} /><span>{item.label}</span>
+                </NavLink>
+              </div>
+            )
+          })}
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
@@ -78,7 +99,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <main className="dashboard-main">
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-divider">/</span><strong>{currentPage}</strong></div>
-          <div className="topbar-meta"><span className="live-dot" /> All systems operational <span className="topbar-date">Updated just now</span></div>
+          <div className="topbar-actions">
+            <div className="topbar-meta"><span className="live-dot" /> All systems operational <span className="topbar-date">Updated just now</span></div>
+            <Link className="icon-button topbar-link" to="/organization/notifications" aria-label="Notifications" title="Notifications"><Bell size={17} /></Link>
+            <Link className="icon-button topbar-link" to="/organization/profile" aria-label="My profile" title="My profile"><UserRound size={17} /></Link>
+          </div>
         </header>
         {logoutError && (
           <div className="analytics-error" role="alert">

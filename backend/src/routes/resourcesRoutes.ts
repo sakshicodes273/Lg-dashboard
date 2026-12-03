@@ -81,7 +81,7 @@ function sendInvalidRequest(error: unknown, res: Response): boolean {
 
 resourcesRoutes.use(requireAuth)
 
-resourcesRoutes.get('/', requireRoles('ORG_ADMIN', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+resourcesRoutes.get('/', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
