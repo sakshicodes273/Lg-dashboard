@@ -68,6 +68,7 @@ describe('analytics resource details route', () => {
 
   beforeEach(async () => {
     vi.stubEnv('JWT_SECRET', secret)
+    mocks.userRole = 'ORG_ADMIN'
     token = jwt.sign(
       { userId: 'user-1', organizationId, role: 'ORG_ADMIN' },
       secret,

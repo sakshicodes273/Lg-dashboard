@@ -1,16 +1,17 @@
-# React + Vite
+# LedgerGuard frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React and TypeScript application uses role-specific organization and Super Admin panels. Navigation and client-side route access are defined in `src/navigation.ts`; the backend remains the authorization boundary and reloads the user's role and organization from the authenticated account.
 
-Currently, two official plugins are available:
+Organization roles receive different navigation:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `ORG_ADMIN` can manage organization settings, members, billing, resources, and workspace administration.
+- `BILLING_MANAGER` can access permitted billing and reporting modules, with read access to resource inventory.
+- `DEVELOPER` is routed to resource management and does not receive billing or cost analytics access.
+- `VIEWER` receives read-only organization pages.
+- `SUPER_ADMIN` is routed to the separately protected platform panel.
 
-## React Compiler
+Existing organization, billing ledger, resource catalog, team, settings, notification, and support pages remain connected to their current APIs. Sidebar destinations that do not yet have a service show an explicit not-configured state; they do not display fabricated financial or operational data.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Local development
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+From this directory, install dependencies with `npm install`, start the frontend with `npm run dev`, run checks with `npm run build`, and run tests with `npm test`. Configure `VITE_API_URL` when the backend is not available at the default local address.

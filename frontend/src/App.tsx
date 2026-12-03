@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { SuperAdminLayout } from './layouts/SuperAdminLayout'
-import { canAccessModule, organizationNavigation, roleHome, superAdminNavigation } from './navigation'
+import { canAccessModule, organizationNavigation, roleHome, superAdminNavigation, type AppRole } from './navigation'
 import { Login } from './pages/Login'
 import { ModuleLanding } from './pages/ModuleLanding'
 import { Register } from './pages/Register'
@@ -29,16 +29,15 @@ function OrganizationRoutes() {
   if (!user) return <Navigate to="/login" replace />
   if (user.role === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />
 
-  function organizationPage(key: string) {
+  function organizationPage(key: string, role: AppRole) {
     switch (key) {
       case 'overview':
         return <Dashboard />
-      case 'usage-analytics':
-        if (user.role !== 'DEVELOPER') return <Dashboard />
-        {
-          const module = organizationNavigation.find((item) => item.key === key)
-          return module ? <ModuleLanding module={module} /> : <Navigate to={roleHome(user.role)} replace />
-        }
+      case 'usage-analytics': {
+        if (role !== 'DEVELOPER') return <Dashboard />
+        const module = organizationNavigation.find((item) => item.key === key)
+        return module ? <ModuleLanding module={module} /> : <Navigate to={roleHome(role)} replace />
+      }
       case 'billing-ledger':
         return <BillingLedger />
       case 'resource-management':
@@ -66,7 +65,7 @@ function OrganizationRoutes() {
         <Routes>
           {organizationNavigation.map((item) => {
             const element = canAccessModule(user.role, item)
-              ? organizationPage(item.key)
+              ? organizationPage(item.key, user.role)
               : <Navigate to={roleHome(user.role)} replace />
             return item.key === 'overview'
               ? <Route key={item.key} index element={element} />
