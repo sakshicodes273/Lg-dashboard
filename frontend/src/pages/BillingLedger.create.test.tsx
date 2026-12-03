@@ -7,6 +7,9 @@ import type { BillingTransactionPage } from '../types/billing'
 import { BillingLedger } from './BillingLedger'
 
 vi.mock('../services/api', () => ({ apiRequest: vi.fn() }))
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { role: 'ORG_ADMIN' } }),
+}))
 
 const request = vi.mocked(apiRequest)
 const ledger: BillingTransactionPage = {

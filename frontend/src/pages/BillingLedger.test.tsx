@@ -28,8 +28,15 @@ const transactions: BillingTransactionPage = {
   hasPreviousPage: false,
 }
 
+const mocks = vi.hoisted(() => ({ role: 'ORG_ADMIN' }))
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { role: mocks.role } }),
+}))
+
 describe('Billing ledger Indian formatting', () => {
   beforeEach(() => {
+    mocks.role = 'ORG_ADMIN'
     request.mockReset()
     request.mockResolvedValue(transactions)
   })
@@ -40,5 +47,13 @@ describe('Billing ledger Indian formatting', () => {
     render(<BillingLedger />)
 
     expect(await screen.findByText(/12,34,567\.89/)).toBeTruthy()
+  })
+
+  it('keeps the billing ledger read-only for viewers', async () => {
+    mocks.role = 'VIEWER'
+    render(<BillingLedger />)
+
+    expect(await screen.findByText(/12,34,567\.89/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Create transaction' })).toBeNull()
   })
 })

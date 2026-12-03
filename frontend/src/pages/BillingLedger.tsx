@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Eye, Plus, RefreshCw, X } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../services/api'
 import type { BillingStatus, BillingTransaction, BillingTransactionPage } from '../types/billing'
 
@@ -25,6 +26,8 @@ function readableStatus(status: BillingStatus): string {
 }
 
 export function BillingLedger() {
+  const { user } = useAuth()
+  const canCreateTransactions = user?.role === 'ORG_ADMIN' || user?.role === 'BILLING_MANAGER'
   const [status, setStatus] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -142,9 +145,9 @@ export function BillingLedger() {
           <p>Review and filter your organization&apos;s billing transactions.</p>
         </div>
         <div className="heading-actions">
-          <button className="resource-add-button" type="button" onClick={openCreateDialog}>
+          {canCreateTransactions && <button className="resource-add-button" type="button" onClick={openCreateDialog}>
             <Plus size={15} /> Create transaction
-          </button>
+          </button>}
           <button className="quiet-button" type="button" onClick={() => { setLoading(true); setError(null); setRefreshKey((current) => current + 1) }} title="Refresh transactions">
             <RefreshCw size={15} /> Refresh
           </button>
@@ -251,7 +254,7 @@ export function BillingLedger() {
         </div>
       )}
 
-      {createOpen && (
+      {createOpen && canCreateTransactions && (
         <div className="ledger-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !createPending) setCreateOpen(false) }}>
           <section className="resource-form-dialog" role="dialog" aria-modal="true" aria-labelledby="create-transaction-title">
             <div className="ledger-details-heading">
