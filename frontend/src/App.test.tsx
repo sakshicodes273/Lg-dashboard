@@ -174,7 +174,7 @@ describe('role-based panel routing', () => {
     permittedDeveloperPage.unmount()
 
     mocks.setUser({ role: 'VIEWER' })
-    const viewer = renderRoutes('/organization/team/invitations')
+    renderRoutes('/organization/team/invitations')
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization'))
     expect(await screen.findByText('Organization dashboard stub')).toBeTruthy()
   })

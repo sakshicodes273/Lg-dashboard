@@ -99,6 +99,7 @@ function SuperAdminRoutes() {
     <SuperAdminLayout>
       <Suspense fallback={<PageLoading />}>
         <Routes>
+          <Route path="notifications" element={<Notifications />} />
           {superAdminNavigation.map((item) => item.key === 'dashboard'
             ? <Route key={item.key} index element={superAdminPage(item.key)} />
             : <Route key={item.key} path={item.path.slice('/super-admin/'.length)} element={superAdminPage(item.key)} />)}
