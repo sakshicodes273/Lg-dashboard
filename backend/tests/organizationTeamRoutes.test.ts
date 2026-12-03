@@ -298,6 +298,23 @@ describe('organization team routes', () => {
     expect(mocks.createInvitation).not.toHaveBeenCalled()
   })
 
+  it('denies billing managers from changing organization membership', async () => {
+    mocks.setRole('BILLING_MANAGER')
+    const roleChange = await request(`/${mocks.memberId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role: 'VIEWER' }),
+    })
+    const invitation = await request('/invitations', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'new-member@example.com', role: 'VIEWER' }),
+    })
+
+    expect(roleChange.status).toBe(403)
+    expect(invitation.status).toBe(403)
+    expect(mocks.updateUser).not.toHaveBeenCalled()
+    expect(mocks.createInvitation).not.toHaveBeenCalled()
+  })
+
   it('accepts a valid single-use invite without accepting a client-supplied organization', async () => {
     const response = await fetch(`${baseUrl}/api/organization/team/invitations/accept`, {
       method: 'POST',
