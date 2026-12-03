@@ -92,7 +92,7 @@ function parsePeriod(req: TenantRequest): { startDate: Date; endDate: Date; reso
 
 analyticsRoutes.use(requireAuth)
 
-analyticsRoutes.get('/resource-details', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+analyticsRoutes.get('/resource-details', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -177,7 +177,7 @@ analyticsRoutes.get('/usage-comparison', requireRoles('ORG_ADMIN', 'BILLING_MANA
   }
 })
 
-analyticsRoutes.get('/spending-comparison', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+analyticsRoutes.get('/spending-comparison', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return
@@ -198,7 +198,7 @@ analyticsRoutes.get('/spending-comparison', requireRoles('ORG_ADMIN', 'BILLING_M
   }
 })
 
-analyticsRoutes.get('/billing-insights', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+analyticsRoutes.get('/billing-insights', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return

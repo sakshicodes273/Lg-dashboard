@@ -48,6 +48,7 @@ export interface NavigationItem {
 }
 
 const allOrganizationRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER']
+const dashboardRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER']
 const adminAndBillingRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER']
 const billingReadRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER']
 const resourceRoles: readonly AppRole[] = ['ORG_ADMIN', 'DEVELOPER']
@@ -81,7 +82,7 @@ export const superAdminNavigation: readonly NavigationItem[] = [
 ]
 
 export const organizationNavigation: readonly NavigationItem[] = [
-  { key: 'overview', label: 'Overview', path: '/organization', section: 'WORKSPACE', icon: LayoutDashboard, roles: allOrganizationRoles },
+  { key: 'overview', label: 'Overview', path: '/organization', section: 'WORKSPACE', icon: LayoutDashboard, roles: dashboardRoles },
   { key: 'profile', label: 'Organization Profile', path: '/organization/settings', section: 'WORKSPACE', icon: Building2, roles: allOrganizationRoles },
   { key: 'team', label: 'Team Members', path: '/organization/team', section: 'WORKSPACE', icon: Users, roles: allOrganizationRoles },
   { key: 'invitations', label: 'Invite Members', path: '/organization/team/invitations', section: 'WORKSPACE', icon: MailPlus, roles: ['ORG_ADMIN'] },
@@ -120,5 +121,6 @@ export function canAccessModule(role: AppRole, item: NavigationItem): boolean {
 }
 
 export function roleHome(role: AppRole): string {
-  return role === 'SUPER_ADMIN' ? '/super-admin' : '/organization'
+  if (role === 'SUPER_ADMIN') return '/super-admin'
+  return role === 'DEVELOPER' ? '/organization/resources' : '/organization'
 }

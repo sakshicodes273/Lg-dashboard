@@ -4,17 +4,21 @@ import jwt from 'jsonwebtoken'
 const mocks = vi.hoisted(() => ({
   getResourceDetails: vi.fn(),
   getDashboardAnalytics: vi.fn(),
+  getUsageComparison: vi.fn(),
+  getSpendingComparison: vi.fn(),
+  getBillingInsights: vi.fn(),
   findUserById: vi.fn(),
   findOrganization: vi.fn(),
   tenantConnection: {},
+  userRole: 'ORG_ADMIN',
 }))
 
 vi.mock('../src/services/analyticsService.js', () => ({
   getDashboardAnalytics: mocks.getDashboardAnalytics,
   getResourceDetails: mocks.getResourceDetails,
-  getUsageComparison: vi.fn(),
-  getSpendingComparison: vi.fn(),
-  getBillingInsights: vi.fn(),
+  getUsageComparison: mocks.getUsageComparison,
+  getSpendingComparison: mocks.getSpendingComparison,
+  getBillingInsights: mocks.getBillingInsights,
 }))
 
 vi.mock('../src/services/tenantConnectionService.js', () => ({
@@ -70,7 +74,7 @@ describe('analytics resource details route', () => {
       { expiresIn: '7d' },
     )
     mocks.findUserById.mockReturnValue({
-      select: () => ({ lean: () => ({ exec: async () => ({ organizationId, role: 'ORG_ADMIN' }) }) }),
+      select: () => ({ lean: () => ({ exec: async () => ({ organizationId, role: mocks.userRole }) }) }),
     })
     mocks.findOrganization.mockReturnValue({
       select: () => ({ lean: () => ({ exec: async () => ({ status: 'active' }) }) }),
@@ -84,6 +88,9 @@ describe('analytics resource details route', () => {
       activeResources: 0,
       utilizationPercent: null,
     })
+    mocks.getUsageComparison.mockReset().mockResolvedValue([])
+    mocks.getSpendingComparison.mockReset().mockResolvedValue({ currency: [] })
+    mocks.getBillingInsights.mockReset().mockResolvedValue({ statusCounts: {} })
     server = app.listen(0)
     await new Promise<void>((resolve) => server.once('listening', resolve))
     const address = server.address()
@@ -181,5 +188,29 @@ describe('analytics resource details route', () => {
     )
     expect(spoofedOrganization.status).toBe(400)
     expect(mocks.getDashboardAnalytics).toHaveBeenCalledTimes(1)
+  })
+
+  it('prevents developers from reading billing amounts or cost analytics', async () => {
+    mocks.userRole = 'DEVELOPER'
+    const headers = { Cookie: `ledgerguard_session=${token}` }
+    const protectedPaths = [
+      '/api/dashboard',
+      '/api/analytics/resource-details',
+      '/api/analytics/spending-comparison',
+      '/api/analytics/billing-insights',
+    ]
+
+    for (const path of protectedPaths) {
+      const response = await fetch(`${baseUrl}${path}`, { headers })
+      expect(response.status).toBe(403)
+    }
+
+    const usage = await fetch(`${baseUrl}/api/analytics/usage-comparison`, { headers })
+    expect(usage.status).toBe(200)
+    expect(mocks.getDashboardAnalytics).not.toHaveBeenCalled()
+    expect(mocks.getResourceDetails).not.toHaveBeenCalled()
+    expect(mocks.getSpendingComparison).not.toHaveBeenCalled()
+    expect(mocks.getBillingInsights).not.toHaveBeenCalled()
+    expect(mocks.getUsageComparison).toHaveBeenCalledOnce()
   })
 })

@@ -33,7 +33,7 @@ function parseResourceType(value: unknown): ResourceType | undefined {
 
 dashboardRoutes.use(requireAuth)
 
-dashboardRoutes.get('/', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+dashboardRoutes.get('/', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId) {
     res.status(503).json({ message: 'Organization database is unavailable' })
     return

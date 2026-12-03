@@ -32,8 +32,13 @@ function OrganizationRoutes() {
   function organizationPage(key: string) {
     switch (key) {
       case 'overview':
-      case 'usage-analytics':
         return <Dashboard />
+      case 'usage-analytics':
+        if (user.role !== 'DEVELOPER') return <Dashboard />
+        {
+          const module = organizationNavigation.find((item) => item.key === key)
+          return module ? <ModuleLanding module={module} /> : <Navigate to={roleHome(user.role)} replace />
+        }
       case 'billing-ledger':
         return <BillingLedger />
       case 'resource-management':
@@ -114,7 +119,7 @@ function RoleRedirect() {
   const { user, loading } = useAuth()
   if (loading) return <div className="app-loading"><span className="loader" />Loading your workspace</div>
   if (!user) return <Navigate to="/login" replace />
-  return <Navigate to={user.role === 'SUPER_ADMIN' ? '/super-admin' : '/organization'} replace />
+  return <Navigate to={roleHome(user.role)} replace />
 }
 
 export function AppRoutes() {
