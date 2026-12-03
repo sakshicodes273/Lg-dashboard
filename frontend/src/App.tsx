@@ -3,7 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { SuperAdminLayout } from './layouts/SuperAdminLayout'
+import { canAccessModule, organizationNavigation, roleHome, superAdminNavigation } from './navigation'
 import { Login } from './pages/Login'
+import { ModuleLanding } from './pages/ModuleLanding'
 import { Register } from './pages/Register'
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard: page }) => ({ default: page })))
@@ -27,20 +29,45 @@ function OrganizationRoutes() {
   if (!user) return <Navigate to="/login" replace />
   if (user.role === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />
 
+  function organizationPage(key: string) {
+    switch (key) {
+      case 'overview':
+      case 'usage-analytics':
+        return <Dashboard />
+      case 'billing-ledger':
+        return <BillingLedger />
+      case 'resource-management':
+        return <Resources />
+      case 'notifications':
+        return <Notifications />
+      case 'profile':
+        return <OrganizationSettings />
+      case 'team':
+        return <OrganizationTeam view="members" />
+      case 'invitations':
+        return <OrganizationTeam view="invitations" />
+      case 'support':
+        return <HelpCenter />
+      default: {
+        const module = organizationNavigation.find((item) => item.key === key)
+        return module ? <ModuleLanding module={module} /> : <Navigate to="/organization" replace />
+      }
+    }
+  }
+
   return (
     <DashboardLayout>
       <Suspense fallback={<PageLoading />}>
         <Routes>
-          <Route index element={<Dashboard />} />
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/billing" element={<BillingLedger />} />
-          <Route path="/resources" element={<Resources />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/settings" element={<OrganizationSettings />} />
-          <Route path="/team" element={<OrganizationTeam view="members" />} />
-          <Route path="/team/invitations" element={<OrganizationTeam view="invitations" />} />
-          <Route path="/help" element={<HelpCenter />} />
-          <Route path="*" element={<Navigate to="/organization" replace />} />
+          {organizationNavigation.map((item) => {
+            const element = canAccessModule(user.role, item)
+              ? organizationPage(item.key)
+              : <Navigate to={roleHome(user.role)} replace />
+            return item.key === 'overview'
+              ? <Route key={item.key} index element={element} />
+              : <Route key={item.key} path={item.path.slice('/organization/'.length)} element={element} />
+          })}
+          <Route path="*" element={<Navigate to={roleHome(user.role)} replace />} />
         </Routes>
       </Suspense>
     </DashboardLayout>
@@ -53,13 +80,28 @@ function SuperAdminRoutes() {
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== 'SUPER_ADMIN') return <Navigate to="/organization" replace />
 
+  function superAdminPage(key: string) {
+    switch (key) {
+      case 'dashboard':
+        return <SuperAdminOverview />
+      case 'organizations':
+        return <OrganizationManagement />
+      case 'notifications':
+        return <Notifications />
+      default: {
+        const module = superAdminNavigation.find((item) => item.key === key)
+        return module ? <ModuleLanding module={module} /> : <Navigate to="/super-admin" replace />
+      }
+    }
+  }
+
   return (
     <SuperAdminLayout>
       <Suspense fallback={<PageLoading />}>
         <Routes>
-          <Route index element={<SuperAdminOverview />} />
-          <Route path="organizations" element={<OrganizationManagement />} />
-          <Route path="notifications" element={<Notifications />} />
+          {superAdminNavigation.map((item) => item.key === 'dashboard'
+            ? <Route key={item.key} index element={superAdminPage(item.key)} />
+            : <Route key={item.key} path={item.path.slice('/super-admin/'.length)} element={superAdminPage(item.key)} />)}
           <Route path="*" element={<Navigate to="/super-admin" replace />} />
         </Routes>
       </Suspense>
@@ -76,7 +118,7 @@ function RoleRedirect() {
 
 export function AppRoutes() {
   const { user } = useAuth()
-  const home = user?.role === 'SUPER_ADMIN' ? '/super-admin' : '/organization'
+  const home = user ? roleHome(user.role) : '/organization'
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to={home} replace /> : <Login />} />
