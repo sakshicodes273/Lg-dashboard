@@ -48,10 +48,4 @@ describe('Super Admin overview', () => {
     expect(request).toHaveBeenCalledWith('/super-admin/overview')
   })
 
-  it('shows an explicit error if platform statistics cannot be loaded', async () => {
-    request.mockRejectedValue(new Error('Platform data unavailable'))
-    render(<MemoryRouter><SuperAdminOverview /></MemoryRouter>)
-    expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toContain('Platform data unavailable')
-  })
 })

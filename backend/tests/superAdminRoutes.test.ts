@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
   const organizationFindOne = vi.fn()
   const organizationCount = vi.fn()
   const organizationFind = vi.fn()
+  const organizationSort = vi.fn()
   const organizationAggregate = vi.fn()
   const organizationCreate = vi.fn()
   const organizationUpdate = vi.fn()
@@ -36,6 +37,10 @@ const mocks = vi.hoisted(() => {
     const query: Record<string, unknown> = {}
     for (const method of ['select', 'sort', 'skip', 'limit', 'lean']) {
       query[method] = () => query
+    }
+    query.sort = (options: unknown) => {
+      organizationSort(options)
+      return query
     }
     query.exec = async () => organizations
     return query
@@ -83,6 +88,7 @@ const mocks = vi.hoisted(() => {
     organizationFindOne,
     organizationCount,
     organizationFind,
+    organizationSort,
     organizationAggregate,
     organizationCreate,
     organizationUpdate,
@@ -175,6 +181,11 @@ describe('Super Admin API', () => {
     mocks.setRole('ORG_ADMIN')
     const denied = await request('/overview')
     expect(denied.status).toBe(403)
+    expect((await request('/organizations')).status).toBe(403)
+    expect((await request('/organizations/00000000-0000-4000-8000-000000000001', {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'suspended' }),
+    })).status).toBe(403)
   })
 
   it('returns platform organization counts and paginated organization data', async () => {
@@ -218,6 +229,12 @@ describe('Super Admin API', () => {
       adminEmail: 'admin@acme.test',
       totalMembers: 1,
     })
+
+    const filtered = await request('/organizations?status=suspended&sort=asc')
+    expect(filtered.status).toBe(200)
+    expect(mocks.organizationFind).toHaveBeenCalledWith({ status: 'suspended' })
+    expect(mocks.organizationSort).toHaveBeenLastCalledWith({ createdAt: 1, organizationId: 1 })
+    expect((await request('/organizations?status=pending')).status).toBe(400)
   })
 
   it('returns organization profile and paginated tenant details', async () => {
