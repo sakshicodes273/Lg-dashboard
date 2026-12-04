@@ -34,7 +34,7 @@ export interface OrganizationMember {
   name: string
   email: string
   role: 'ORG_ADMIN' | 'BILLING_MANAGER' | 'DEVELOPER' | 'VIEWER' | null
-  createdAt: string
+  createdAt: string | null
 }
 
 export interface OrganizationDetails {

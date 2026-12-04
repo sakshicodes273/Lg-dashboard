@@ -50,8 +50,6 @@ export function OrganizationManagement() {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError('')
     fetchOrganizations()
       .then((result) => {
         if (active) {
@@ -140,14 +138,14 @@ export function OrganizationManagement() {
       {error && <div className="analytics-error" role="alert"><strong>Request failed</strong><span>{error}</span></div>}
       <section className="resource-analytics-panel platform-table-panel">
         <div className="platform-filter-row">
-          <label className="platform-search" htmlFor="organization-search"><Search size={15} /><input id="organization-search" aria-label="Search organizations" value={search} maxLength={120} onChange={(event) => { setPage(1); setSearch(event.target.value) }} placeholder="Search name or organization ID" /></label>
+          <label className="platform-search" htmlFor="organization-search"><Search size={15} /><input id="organization-search" aria-label="Search organizations" value={search} maxLength={120} onChange={(event) => { setLoading(true); setError(''); setPage(1); setSearch(event.target.value) }} placeholder="Search name or organization ID" /></label>
           <label className="platform-status-filter">Status
-            <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}>
+            <select value={status} onChange={(event) => { setLoading(true); setError(''); setPage(1); setStatus(event.target.value) }}>
               <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
             </select>
           </label>
           <label className="platform-status-filter">Registration date
-            <select aria-label="Sort registration date" value={sort} onChange={(event) => { setPage(1); setSort(event.target.value as 'asc' | 'desc') }}>
+            <select aria-label="Sort registration date" value={sort} onChange={(event) => { setLoading(true); setError(''); setPage(1); setSort(event.target.value as 'asc' | 'desc') }}>
               <option value="desc">Newest first</option><option value="asc">Oldest first</option>
             </select>
           </label>
@@ -162,8 +160,8 @@ export function OrganizationManagement() {
           <div className="platform-pagination">
             <span>{data.total.toLocaleString()} organizations · Page {data.page} of {Math.max(data.totalPages, 1)}</span>
             <div>
-              <button type="button" className="quiet-button" disabled={!data.hasPreviousPage} onClick={() => setPage((current) => current - 1)}>Previous</button>
-              <button type="button" className="quiet-button" disabled={!data.hasNextPage} onClick={() => setPage((current) => current + 1)}>Next</button>
+              <button type="button" className="quiet-button" disabled={!data.hasPreviousPage} onClick={() => { setLoading(true); setError(''); setPage((current) => current - 1) }}>Previous</button>
+              <button type="button" className="quiet-button" disabled={!data.hasNextPage} onClick={() => { setLoading(true); setError(''); setPage((current) => current + 1) }}>Next</button>
             </div>
           </div>
         )}

@@ -296,14 +296,14 @@ export async function organizationDetails(req: Request, res: Response): Promise<
           name: administrators[0].name,
           email: administrators[0].email,
           role: normalizeUserRole(administrators[0].role),
-          createdAt: administrators[0].createdAt,
+          createdAt: administrators[0].createdAt ?? null,
         }
         : null,
       members: members.map((member) => ({
         name: member.name,
         email: member.email,
         role: normalizeUserRole(member.role),
-        createdAt: member.createdAt,
+        createdAt: member.createdAt ?? null,
       })),
       totalMembers,
       membersPage: {
@@ -323,7 +323,7 @@ export async function organizationDetails(req: Request, res: Response): Promise<
       },
       billingSummary,
       activity: [
-        ...recentMembers.map((member) => ({
+        ...recentMembers.filter((member): member is typeof member & { createdAt: Date } => member.createdAt instanceof Date).map((member) => ({
           type: 'member_registered',
           occurredAt: member.createdAt,
           description: `${member.name} registered`,

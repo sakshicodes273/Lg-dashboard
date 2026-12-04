@@ -14,8 +14,6 @@ export function OrganizationDetails() {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError('')
     const query = new URLSearchParams({ usersPage: String(page), usersLimit: '20' })
     apiRequest<OrganizationDetailsData>(`/super-admin/organizations/${encodeURIComponent(organizationId)}?${query}`)
       .then((result) => {
@@ -97,8 +95,8 @@ export function OrganizationDetails() {
               <div className="platform-pagination">
                 <span>Page {data.membersPage.page} of {data.membersPage.totalPages}</span>
                 <div>
-                  <button type="button" className="quiet-button" disabled={!data.membersPage.hasPreviousPage} onClick={() => setPage((current) => current - 1)}>Previous</button>
-                  <button type="button" className="quiet-button" disabled={!data.membersPage.hasNextPage} onClick={() => setPage((current) => current + 1)}>Next</button>
+                  <button type="button" className="quiet-button" disabled={!data.membersPage.hasPreviousPage} onClick={() => { setLoading(true); setError(''); setPage((current) => current - 1) }}>Previous</button>
+                  <button type="button" className="quiet-button" disabled={!data.membersPage.hasNextPage} onClick={() => { setLoading(true); setError(''); setPage((current) => current + 1) }}>Next</button>
                 </div>
               </div>
             )}
@@ -157,8 +155,8 @@ function formatRole(role: OrganizationMember['role']): string {
   return role ? role.replaceAll('_', ' ') : 'Unknown'
 }
 
-function formatDate(value: string): string {
-  return new Date(value).toLocaleString()
+function formatDate(value: string | null): string {
+  return value ? new Date(value).toLocaleString() : 'Not available'
 }
 
 function formatResourceType(value: string): string {
