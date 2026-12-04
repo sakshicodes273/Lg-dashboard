@@ -18,6 +18,7 @@ export function OrganizationManagement() {
   const [data, setData] = useState<OrganizationPage | null>(null)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [sort, setSort] = useState<'desc' | 'asc'>('desc')
   const [page, setPage] = useState(1)
   const [name, setName] = useState('')
   const [editingOrganization, setEditingOrganization] = useState<OrganizationSummary | null>(null)
@@ -29,11 +30,11 @@ export function OrganizationManagement() {
   const [notice, setNotice] = useState('')
 
   const fetchOrganizations = useCallback(async () => {
-    const query = new URLSearchParams({ page: String(page), limit: '10' })
+    const query = new URLSearchParams({ page: String(page), limit: '10', sort })
     if (search.trim()) query.set('search', search.trim())
     if (status) query.set('status', status)
     return apiRequest<OrganizationPage>(`/super-admin/organizations?${query}`)
-  }, [page, search, status])
+  }, [page, search, sort, status])
 
   const loadOrganizations = useCallback(async () => {
     setLoading(true)
@@ -49,6 +50,8 @@ export function OrganizationManagement() {
 
   useEffect(() => {
     let active = true
+    setLoading(true)
+    setError('')
     fetchOrganizations()
       .then((result) => {
         if (active) {
@@ -137,10 +140,15 @@ export function OrganizationManagement() {
       {error && <div className="analytics-error" role="alert"><strong>Request failed</strong><span>{error}</span></div>}
       <section className="resource-analytics-panel platform-table-panel">
         <div className="platform-filter-row">
-          <label className="platform-search" htmlFor="organization-search"><Search size={15} /><input id="organization-search" value={search} onChange={(event) => { setPage(1); setSearch(event.target.value) }} placeholder="Search organizations" /></label>
+          <label className="platform-search" htmlFor="organization-search"><Search size={15} /><input id="organization-search" value={search} maxLength={120} onChange={(event) => { setPage(1); setSearch(event.target.value) }} placeholder="Search name or organization ID" /></label>
           <label className="platform-status-filter">Status
             <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}>
               <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
+            </select>
+          </label>
+          <label className="platform-status-filter">Registration date
+            <select aria-label="Sort registration date" value={sort} onChange={(event) => { setPage(1); setSort(event.target.value as 'asc' | 'desc') }}>
+              <option value="desc">Newest first</option><option value="asc">Oldest first</option>
             </select>
           </label>
         </div>
