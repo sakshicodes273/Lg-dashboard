@@ -13,6 +13,7 @@ const BillingLedger = lazy(() => import('./pages/BillingLedger').then(({ Billing
 const Resources = lazy(() => import('./pages/Resources').then(({ Resources: page }) => ({ default: page })))
 const SuperAdminOverview = lazy(() => import('./pages/SuperAdminOverview').then(({ SuperAdminOverview: page }) => ({ default: page })))
 const OrganizationManagement = lazy(() => import('./pages/OrganizationManagement').then(({ OrganizationManagement: page }) => ({ default: page })))
+const OrganizationDetails = lazy(() => import('./pages/OrganizationDetails').then(({ OrganizationDetails: page }) => ({ default: page })))
 const Notifications = lazy(() => import('./pages/Notifications').then(({ Notifications: page }) => ({ default: page })))
 const OrganizationSettings = lazy(() => import('./pages/OrganizationSettings').then(({ OrganizationSettings: page }) => ({ default: page })))
 const HelpCenter = lazy(() => import('./pages/HelpCenter').then(({ HelpCenter: page }) => ({ default: page })))
@@ -104,6 +105,7 @@ function SuperAdminRoutes() {
       <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="notifications" element={<Notifications />} />
+          <Route path="organizations/:organizationId" element={<OrganizationDetails />} />
           {superAdminNavigation.map((item) => item.key === 'dashboard'
             ? <Route key={item.key} index element={superAdminPage(item.key)} />
             : <Route key={item.key} path={item.path.slice('/super-admin/'.length)} element={superAdminPage(item.key)} />)}
