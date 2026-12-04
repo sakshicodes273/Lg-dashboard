@@ -8,7 +8,8 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 
 - Organization registration and login with JWT sessions in HttpOnly cookies.
 - Separate `/super-admin/*` and `/organization/*` protected application panels with role-based login redirects.
-- Super Admin organization overview, searchable/paginated organization registry, organization creation, and activation/suspension.
+- Super Admin organization dashboard with database-backed counts, 12-month registration growth, status distribution, and recent registrations.
+- Searchable, filterable, date-sortable organization registry with member/admin summaries, paginated organization details, tenant usage/billing summaries, and activation/suspension.
 - Database-backed platform and organization notifications with per-user read state.
 - Organization settings with role-limited profile edits, optional India business details, and a searchable Help Center.
 - Tenant-scoped member directory, Organization-Admin-only membership controls, and hashed single-use invitation links that expire after seven days.
@@ -20,7 +21,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Idempotent billing transaction creation backed by Redis locks and MongoDB transactions.
 - Explicit loading, empty, and error states for dashboard and ledger views.
 
-Utilization is shown as unavailable until capacity telemetry is integrated. Dashboard usage costs come from usage records; spending trends and spending comparisons use successful billing transactions. Those transaction amounts cannot be filtered by resource type because transactions do not currently store a resource association. Platform subscription billing, invoices, payment-provider events, and revenue reporting are not implemented; the Super Admin panel does not invent or estimate those records.
+Utilization is shown as unavailable until capacity telemetry is integrated. Dashboard usage costs come from usage records; spending trends and spending comparisons use successful billing transactions. Those transaction amounts cannot be filtered by resource type because transactions do not currently store a resource association. Platform subscription billing, invoices, payment-provider events, and revenue reporting are not implemented; the Super Admin panel does not invent or estimate those records. Organization onboarding does not have a pending approval state, and administrative audit logging is not implemented. Platform activity therefore reports persisted organization and member registrations only.
 
 ## Technology stack
 
@@ -104,7 +105,9 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Resources | `GET /resources`, `POST /resources`, `PATCH /resources/:resourceId`, `DELETE /resources/:resourceId` — tenant-scoped catalog management. |
 | Billing | `GET /billing/transactions` — date/status filters and pagination. |
 | Billing | `GET /billing/transactions/:transactionId`, `POST /billing/transactions` |
-| Super Admin | `GET /super-admin/overview`, `GET /super-admin/organizations` — platform counts and searchable/paginated organizations. |
+| Super Admin | `GET /super-admin/overview` — organization/user counts, monthly registration growth, status counts, and recent registrations. Pending onboarding is reported as untracked; platform revenue is omitted because no platform revenue ledger exists. |
+| Super Admin | `GET /super-admin/organizations` — search by organization name/ID, filter by active/suspended status, sort by registration date (`sort=asc|desc`), and paginate (`page`, `limit`). Includes admin email and member count. |
+| Super Admin | `GET /super-admin/organizations/:organizationId` — organization profile, administrator, paginated users (`usersPage`, `usersLimit`), tenant resource/usage details, recorded billing summary, and registration activity. |
 | Super Admin | `POST /super-admin/organizations`, `PATCH /super-admin/organizations/:organizationId` — create, rename, suspend, or activate organizations. |
 | Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
 | Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |

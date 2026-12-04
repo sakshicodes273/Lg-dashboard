@@ -230,7 +230,10 @@ describe('Super Admin API', () => {
       totalMembers: 1,
       resourceUsage: { totalResources: 0, activeResources: 0, usageRecords: 0 },
       billingSummary: null,
-      activity: [{ type: 'organization_registered', description: 'Organization registered' }],
+      activity: expect.arrayContaining([
+        { type: 'organization_registered', description: 'Organization registered' },
+        { type: 'member_registered', description: 'Admin User registered' },
+      ]),
     })
     expect((await request('/organizations/not-a-uuid')).status).toBe(400)
   })

@@ -140,7 +140,7 @@ export function OrganizationManagement() {
       {error && <div className="analytics-error" role="alert"><strong>Request failed</strong><span>{error}</span></div>}
       <section className="resource-analytics-panel platform-table-panel">
         <div className="platform-filter-row">
-          <label className="platform-search" htmlFor="organization-search"><Search size={15} /><input id="organization-search" value={search} maxLength={120} onChange={(event) => { setPage(1); setSearch(event.target.value) }} placeholder="Search name or organization ID" /></label>
+          <label className="platform-search" htmlFor="organization-search"><Search size={15} /><input id="organization-search" aria-label="Search organizations" value={search} maxLength={120} onChange={(event) => { setPage(1); setSearch(event.target.value) }} placeholder="Search name or organization ID" /></label>
           <label className="platform-status-filter">Status
             <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}>
               <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>

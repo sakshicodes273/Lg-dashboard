@@ -88,7 +88,7 @@ export async function platformOverview(_req: Request, res: Response): Promise<vo
     ]).exec(),
     Organization.find()
       .select('name organizationId status createdAt')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, organizationId: 1 })
       .limit(8)
       .lean()
       .exec(),
@@ -154,7 +154,7 @@ export async function listOrganizations(req: Request, res: Response): Promise<vo
     const [organizationRecords, total] = await Promise.all([
       Organization.find(filter)
         .select('name organizationId status createdAt')
-        .sort({ createdAt: sort === 'asc' ? 1 : -1 })
+        .sort({ createdAt: sort === 'asc' ? 1 : -1, organizationId: 1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean()
@@ -224,10 +224,10 @@ export async function organizationDetails(req: Request, res: Response): Promise<
     }
 
     const userFilter = { organizationId, role: { $ne: 'SUPER_ADMIN' } }
-    const [members, totalMembers, administrators, connection] = await Promise.all([
+    const [members, totalMembers, administrators, recentMembers, connection] = await Promise.all([
       User.find(userFilter)
         .select('name email role createdAt')
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, email: 1 })
         .skip((usersPage - 1) * usersLimit)
         .limit(usersLimit)
         .lean()
@@ -237,6 +237,12 @@ export async function organizationDetails(req: Request, res: Response): Promise<
         .select('name email role createdAt')
         .sort({ createdAt: 1 })
         .limit(1)
+        .lean()
+        .exec(),
+      User.find(userFilter)
+        .select('name createdAt')
+        .sort({ createdAt: -1, email: 1 })
+        .limit(5)
         .lean()
         .exec(),
       getTenantConnection(organizationId),
@@ -286,7 +292,12 @@ export async function organizationDetails(req: Request, res: Response): Promise<
     res.json({
       organization: { ...organization, status: organization.status ?? 'active' },
       administrator: administrators[0]
-        ? { ...administrators[0], role: normalizeUserRole(administrators[0].role) }
+        ? {
+          name: administrators[0].name,
+          email: administrators[0].email,
+          role: normalizeUserRole(administrators[0].role),
+          createdAt: administrators[0].createdAt,
+        }
         : null,
       members: members.map((member) => ({
         name: member.name,
@@ -311,11 +322,18 @@ export async function organizationDetails(req: Request, res: Response): Promise<
         recordedCostByCurrency: usageCosts.map((item) => ({ currency: item._id, amount: item.amount })),
       },
       billingSummary,
-      activity: [{
-        type: 'organization_registered',
-        occurredAt: organization.createdAt,
-        description: 'Organization registered',
-      }],
+      activity: [
+        ...recentMembers.map((member) => ({
+          type: 'member_registered',
+          occurredAt: member.createdAt,
+          description: `${member.name} registered`,
+        })),
+        {
+          type: 'organization_registered',
+          occurredAt: organization.createdAt,
+          description: 'Organization registered',
+        },
+      ].sort((left, right) => new Date(right.occurredAt).getTime() - new Date(left.occurredAt).getTime()),
     })
   } catch (error) {
     if (handleInvalid(error, res)) return
