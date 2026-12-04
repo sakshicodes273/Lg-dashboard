@@ -87,7 +87,7 @@ export async function platformOverview(_req: Request, res: Response): Promise<vo
       { $sort: { _id: 1 } },
     ]).exec(),
     Organization.find()
-      .select('name organizationId status createdAt')
+      .select('name organizationId status createdAt -_id')
       .sort({ createdAt: -1, organizationId: 1 })
       .limit(8)
       .lean()
@@ -153,7 +153,7 @@ export async function listOrganizations(req: Request, res: Response): Promise<vo
     const filter = conditions.length > 1 ? { $and: conditions } : conditions[0] ?? {}
     const [organizationRecords, total] = await Promise.all([
       Organization.find(filter)
-        .select('name organizationId status createdAt')
+        .select('name organizationId status createdAt -_id')
         .sort({ createdAt: sort === 'asc' ? 1 : -1, organizationId: 1 })
         .skip((page - 1) * limit)
         .limit(limit)
@@ -215,7 +215,7 @@ export async function organizationDetails(req: Request, res: Response): Promise<
     const usersPage = parsePage(req.query.usersPage, 'usersPage', 1, 1_000_000)
     const usersLimit = parsePage(req.query.usersLimit, 'usersLimit', 20, 100)
     const organization = await Organization.findOne({ organizationId })
-      .select('name legalName city stateUt organizationId status createdAt')
+      .select('name legalName city stateUt organizationId status createdAt -_id')
       .lean()
       .exec()
     if (!organization) {
@@ -226,7 +226,7 @@ export async function organizationDetails(req: Request, res: Response): Promise<
     const userFilter = { organizationId, role: { $ne: 'SUPER_ADMIN' } }
     const [members, totalMembers, administrators, recentMembers, connection] = await Promise.all([
       User.find(userFilter)
-        .select('name email role createdAt')
+        .select('name email role createdAt -_id')
         .sort({ createdAt: -1, email: 1 })
         .skip((usersPage - 1) * usersLimit)
         .limit(usersLimit)
@@ -234,13 +234,13 @@ export async function organizationDetails(req: Request, res: Response): Promise<
         .exec(),
       User.countDocuments(userFilter).exec(),
       User.find({ organizationId, role: { $in: adminRoles } })
-        .select('name email role createdAt')
+        .select('name email role createdAt -_id')
         .sort({ createdAt: 1 })
         .limit(1)
         .lean()
         .exec(),
       User.find(userFilter)
-        .select('name createdAt')
+        .select('name createdAt -_id')
         .sort({ createdAt: -1, email: 1 })
         .limit(5)
         .lean()
