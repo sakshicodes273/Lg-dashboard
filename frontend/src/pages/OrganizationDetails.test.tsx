@@ -71,10 +71,10 @@ describe('Organization details', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('Acme')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Acme' })).toBeTruthy()
     expect(screen.getByText('Acme Incorporated')).toBeTruthy()
-    expect(screen.getByText('admin@acme.test')).toBeTruthy()
-    expect(screen.getByText('Registered users')).toBeTruthy()
+    expect(screen.getAllByText('admin@acme.test')).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Registered users' })).toBeTruthy()
     expect(screen.getByText('4')).toBeTruthy()
     expect(screen.getByText('Recorded transactions')).toBeTruthy()
     expect(screen.getByText('Organization registered')).toBeTruthy()

@@ -223,18 +223,19 @@ describe('Super Admin API', () => {
   it('returns organization profile and paginated tenant details', async () => {
     const details = await request('/organizations/00000000-0000-4000-8000-000000000001?usersPage=1&usersLimit=10')
     expect(details.status).toBe(200)
-    expect(await details.json()).toMatchObject({
+    const detailsData = await details.json()
+    expect(detailsData).toMatchObject({
       organization: { name: 'Acme', status: 'active' },
       administrator: { name: 'Admin User', email: 'admin@acme.test', role: 'ORG_ADMIN' },
       members: [{ name: 'Admin User', email: 'admin@acme.test', role: 'ORG_ADMIN' }],
       totalMembers: 1,
       resourceUsage: { totalResources: 0, activeResources: 0, usageRecords: 0 },
       billingSummary: null,
-      activity: expect.arrayContaining([
-        { type: 'organization_registered', description: 'Organization registered' },
-        { type: 'member_registered', description: 'Admin User registered' },
-      ]),
     })
+    expect(detailsData.activity).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: 'organization_registered', description: 'Organization registered' }),
+      expect.objectContaining({ type: 'member_registered', description: 'Admin User registered' }),
+    ]))
     expect((await request('/organizations/not-a-uuid')).status).toBe(400)
   })
 

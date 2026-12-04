@@ -36,10 +36,10 @@ describe('Super Admin overview', () => {
     render(<MemoryRouter><SuperAdminOverview /></MemoryRouter>)
 
     expect(await screen.findByText('Total organizations')).toBeTruthy()
-    expect(screen.getByText('8')).toBeTruthy()
-    expect(screen.getByText('6')).toBeTruthy()
-    expect(screen.getByText('2')).toBeTruthy()
-    expect(screen.getByText('24')).toBeTruthy()
+    expect(screen.getByText('Total organizations').closest('article')?.querySelector('.metric-value')?.textContent).toBe('8')
+    expect(screen.getByText('Active organizations').closest('article')?.querySelector('.metric-value')?.textContent).toBe('6')
+    expect(screen.getByText('Suspended organizations').closest('article')?.querySelector('.metric-value')?.textContent).toBe('2')
+    expect(screen.getByText('Total users').closest('article')?.querySelector('.metric-value')?.textContent).toBe('24')
     expect(screen.getByText('Not tracked')).toBeTruthy()
     expect(screen.getByText('Organization growth')).toBeTruthy()
     expect(screen.getByText('Organization status')).toBeTruthy()
@@ -51,6 +51,7 @@ describe('Super Admin overview', () => {
   it('shows an explicit error if platform statistics cannot be loaded', async () => {
     request.mockRejectedValue(new Error('Platform data unavailable'))
     render(<MemoryRouter><SuperAdminOverview /></MemoryRouter>)
-    expect(await screen.findByText('Platform data unavailable')).toBeTruthy()
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Platform data unavailable')
   })
 })
