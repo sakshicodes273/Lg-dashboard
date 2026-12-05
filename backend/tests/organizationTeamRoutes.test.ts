@@ -51,7 +51,7 @@ const mocks = vi.hoisted(() => {
   }))
   const findUsers = vi.fn(() => query([member]))
   const countUsers = vi.fn((filter: Record<string, unknown>) => query(
-    'role' in filter ? adminCount : 1,
+    typeof filter.role === 'object' && filter.role !== null && '$in' in filter.role ? adminCount : 1,
   ))
   const findUser = vi.fn(() => query({ _id: memberId, role: targetRole }))
   const updateUser = vi.fn(() => query(member))

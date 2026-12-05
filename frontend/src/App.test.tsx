@@ -45,6 +45,14 @@ vi.mock('./pages/OrganizationManagement', () => ({
   OrganizationManagement: () => <div>Organization management stub</div>,
 }))
 
+vi.mock('./pages/UserManagement', () => ({
+  UserManagement: () => <div>User management stub</div>,
+}))
+
+vi.mock('./pages/RoleManagement', () => ({
+  RoleManagement: () => <div>Role management stub</div>,
+}))
+
 vi.mock('./pages/Notifications', () => ({
   Notifications: () => <div>Notifications page stub</div>,
 }))
@@ -184,6 +192,16 @@ describe('role-based panel routing', () => {
     renderRoutes('/super-admin/security')
 
     expect(await screen.findByRole('heading', { name: 'Security Center' })).toBeTruthy()
+  })
+
+  it('routes user details and role permissions through Super Admin access control', async () => {
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    const userDetails = renderRoutes('/super-admin/users/64b64c7b2f3a4b5c6d7e8f91')
+    expect(await screen.findByText('User management stub')).toBeTruthy()
+    userDetails.unmount()
+
+    renderRoutes('/super-admin/roles')
+    expect(await screen.findByText('Role management stub')).toBeTruthy()
   })
 
   it('keeps the invitation acceptance form available from a secure invite link', async () => {
