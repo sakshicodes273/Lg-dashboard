@@ -12,6 +12,7 @@ interface TeamMember {
   name: string
   email: string
   role: User['role'] | null
+  isActive: boolean
   createdAt: string
 }
 
@@ -146,6 +147,23 @@ export function OrganizationTeam({ view }: { view: TeamView }) {
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to remove member')
     }
+
+    async function toggleMemberStatus(member: TeamMember) {
+      const isActive = !member.isActive
+      if (!window.confirm(`${isActive ? 'Activate' : 'Deactivate'} ${member.name}'s account?`)) return
+      setError('')
+      setNotice('')
+      try {
+        await apiRequest(`/organization/team/${encodeURIComponent(member.id)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive }),
+        })
+        setNotice(`${member.name}'s account was ${isActive ? 'activated' : 'deactivated'}.`)
+        await loadMembers()
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : 'Unable to update account status')
+      }
+    }
   }
 
   async function createInvitation(event: FormEvent<HTMLFormElement>) {
@@ -219,7 +237,7 @@ export function OrganizationTeam({ view }: { view: TeamView }) {
           {!loading && membersData && membersData.members.length > 0 && (
             <div className="team-table-scroll">
               <table className="platform-table team-table">
-                <thead><tr><th>Member</th><th>Role</th><th>Joined</th>{isAdmin && <th>Actions</th>}</tr></thead>
+                <thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Joined</th>{isAdmin && <th>Actions</th>}</tr></thead>
                 <tbody>
                   {membersData.members.map((member) => {
                     const selectedRole = roleDrafts[member.id] ?? member.role ?? 'VIEWER'
@@ -234,10 +252,12 @@ export function OrganizationTeam({ view }: { view: TeamView }) {
                             </select>
                             : <span className="team-role">{roleLabel(member.role)}</span>}
                         </td>
+                        <td><span className={`status-pill ${member.isActive ? 'status-active' : 'user-status-inactive'}`}>{member.isActive ? 'Active' : 'Inactive'}</span></td>
                         <td>{new Date(member.createdAt).toLocaleDateString()}</td>
                         {isAdmin && <td className="team-row-actions">
                           {canEdit && <>
                             {roleDrafts[member.id] && roleDrafts[member.id] !== member.role && <button type="button" className="quiet-button" onClick={() => void saveRole(member)}>Save role</button>}
+                            <button type="button" className="quiet-button team-status-action" onClick={() => void toggleMemberStatus(member)}>{member.isActive ? 'Deactivate' : 'Activate'}</button>
                             <button type="button" className="resource-action-button resource-delete-button" aria-label={`Remove ${member.name}`} title="Remove member" onClick={() => void removeMember(member)}><UserRoundMinus size={15} /></button>
                           </>}
                         </td>}

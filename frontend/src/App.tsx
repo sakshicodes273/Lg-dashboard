@@ -18,6 +18,8 @@ const Notifications = lazy(() => import('./pages/Notifications').then(({ Notific
 const OrganizationSettings = lazy(() => import('./pages/OrganizationSettings').then(({ OrganizationSettings: page }) => ({ default: page })))
 const HelpCenter = lazy(() => import('./pages/HelpCenter').then(({ HelpCenter: page }) => ({ default: page })))
 const OrganizationTeam = lazy(() => import('./pages/OrganizationTeam').then(({ OrganizationTeam: page }) => ({ default: page })))
+const UserManagement = lazy(() => import('./pages/UserManagement').then(({ UserManagement: page }) => ({ default: page })))
+const RoleManagement = lazy(() => import('./pages/RoleManagement').then(({ RoleManagement: page }) => ({ default: page })))
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
 
 function PageLoading() {
@@ -91,6 +93,10 @@ function SuperAdminRoutes() {
         return <SuperAdminOverview />
       case 'organizations':
         return <OrganizationManagement />
+      case 'users':
+        return <UserManagement />
+      case 'roles':
+        return <RoleManagement />
       case 'notifications':
         return <Notifications />
       default: {
@@ -106,9 +112,10 @@ function SuperAdminRoutes() {
         <Routes>
           <Route path="notifications" element={<Notifications />} />
           <Route path="organizations/:organizationId" element={<OrganizationDetails />} />
+          <Route path="users/:userId" element={<UserManagement />} />
           {superAdminNavigation.map((item) => item.key === 'dashboard'
             ? <Route key={item.key} index element={superAdminPage(item.key)} />
-            : <Route key={item.key} path={item.path.slice('/super-admin/'.length)} element={superAdminPage(item.key)} />)}
+            : <Route key={item.key} path={item.key === 'users' ? 'users' : item.path.slice('/super-admin/'.length)} element={superAdminPage(item.key)} />)}
           <Route path="*" element={<Navigate to="/super-admin" replace />} />
         </Routes>
       </Suspense>

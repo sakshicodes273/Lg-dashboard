@@ -127,6 +127,10 @@ vi.mock('../src/models/OrganizationInvitation.js', () => ({
   },
 }))
 
+vi.mock('../src/models/AdminAction.js', () => ({
+  AdminAction: { create: vi.fn(async (action: Record<string, unknown>) => action) },
+}))
+
 import app from '../src/app.js'
 
 const secret = 'organization-team-test-secret-with-at-least-32-characters'
