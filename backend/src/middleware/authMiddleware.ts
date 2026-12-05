@@ -44,10 +44,15 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
   }
 
   try {
-    const user = await User.findById(userId).select('organizationId role').lean().exec()
+    const user = await User.findById(userId).select('organizationId role isActive').lean().exec()
     if (!user) {
       res.clearCookie('ledgerguard_session', { path: '/' })
       res.status(401).json({ message: 'Session is invalid or expired' })
+      return
+    }
+    if (user.isActive === false) {
+      res.clearCookie('ledgerguard_session', { path: '/' })
+      res.status(403).json({ message: 'This account has been deactivated' })
       return
     }
 

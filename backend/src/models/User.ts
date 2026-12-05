@@ -11,6 +11,7 @@ export interface UserRecord {
   password: string
   organizationId?: string
   role: StoredUserRole
+  isActive?: boolean
   isDemoData?: boolean
   createdAt?: Date
   updatedAt?: Date
@@ -40,6 +41,7 @@ const userSchema = new Schema<UserRecord>(
       default: 'ORG_ADMIN',
       required: true,
     },
+    isActive: { type: Boolean, default: true, required: true },
     isDemoData: { type: Boolean, default: false, select: false },
   },
   { timestamps: true },

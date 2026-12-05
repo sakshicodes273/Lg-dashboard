@@ -4,6 +4,7 @@ import type { Response } from 'express'
 import { Types } from 'mongoose'
 import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
 import { Organization } from '../models/Organization.js'
+import { AdminAction } from '../models/AdminAction.js'
 import { OrganizationInvitation, type OrganizationInvitationRole } from '../models/OrganizationInvitation.js'
 import { normalizeUserRole, User } from '../models/User.js'
 
@@ -61,7 +62,7 @@ export async function listTeamMembers(req: AuthenticatedRequest, res: Response):
 
   const [members, total] = await Promise.all([
     User.find(filter)
-      .select('name email role createdAt')
+      .select('name email role isActive createdAt')
       .sort({ name: 1, _id: 1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -77,6 +78,7 @@ export async function listTeamMembers(req: AuthenticatedRequest, res: Response):
       name: member.name,
       email: member.email,
       role: normalizeUserRole(member.role),
+      isActive: member.isActive !== false,
       createdAt: member.createdAt,
     })),
     page,
@@ -129,17 +131,87 @@ export async function updateTeamMemberRole(req: AuthenticatedRequest, res: Respo
     filter,
     { $set: { role: body.role } },
     { new: true, runValidators: true },
-  ).select('name email role createdAt').lean().exec()
+  ).select('name email role isActive createdAt').lean().exec()
   if (!member) {
     res.status(404).json({ message: 'Member was not found in this organization' })
     return
   }
+  await AdminAction.create({
+    actorUserId: req.auth?.userId,
+    targetUserId: String(member._id),
+    organizationId,
+    action: 'role_updated',
+    previousRole: currentRole,
+    newRole: body.role,
+  })
   res.json({
     member: {
       id: String(member._id),
       name: member.name,
       email: member.email,
       role: normalizeUserRole(member.role),
+      isActive: member.isActive !== false,
+      createdAt: member.createdAt,
+    },
+  })
+}
+
+export async function updateTeamMemberStatus(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const organizationId = organizationContext(req, res)
+  if (!organizationId) return
+  if (typeof req.params.userId !== 'string' || !Types.ObjectId.isValid(req.params.userId)) {
+    res.status(400).json({ message: 'A valid member ID is required' })
+    return
+  }
+  const body = requestBody(req.body)
+  if (!body || Object.keys(body).length !== 1 || typeof body.isActive !== 'boolean') {
+    res.status(400).json({ message: 'Account status must be provided as a boolean isActive value' })
+    return
+  }
+  if (req.params.userId === req.auth?.userId) {
+    res.status(400).json({ message: 'You cannot change your own account status' })
+    return
+  }
+
+  const filter = { _id: req.params.userId, organizationId }
+  const target = await User.findOne(filter).select('role isActive').lean().exec()
+  if (!target) {
+    res.status(404).json({ message: 'Member was not found in this organization' })
+    return
+  }
+  if (target.isActive !== false && body.isActive === false && isOrganizationAdmin(normalizeUserRole(target.role))) {
+    const activeAdmins = await User.countDocuments({
+      organizationId,
+      role: { $in: ['ORG_ADMIN', 'owner', 'admin'] },
+      $or: [{ isActive: true }, { isActive: { $exists: false } }],
+    }).exec()
+    if (activeAdmins <= 1) {
+      res.status(409).json({ message: 'The organization must have at least one active Organization Admin' })
+      return
+    }
+  }
+  const member = await User.findOneAndUpdate(
+    filter,
+    { $set: { isActive: body.isActive } },
+    { new: true, runValidators: true },
+  ).select('name email role isActive createdAt').lean().exec()
+  if (!member) {
+    res.status(404).json({ message: 'Member was not found in this organization' })
+    return
+  }
+  await AdminAction.create({
+    actorUserId: req.auth?.userId,
+    targetUserId: String(member._id),
+    organizationId,
+    action: body.isActive ? 'account_activated' : 'account_deactivated',
+  })
+  res.json({
+    member: {
+      id: String(member._id),
+      name: member.name,
+      email: member.email,
+      role: normalizeUserRole(member.role),
+      isActive: member.isActive !== false,
       createdAt: member.createdAt,
     },
   })

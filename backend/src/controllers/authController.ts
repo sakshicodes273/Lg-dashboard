@@ -132,6 +132,10 @@ export async function login(req: Request, res: Response): Promise<void> {
     res.status(401).json({ message: 'Email or password is incorrect' })
     return
   }
+  if (user.isActive === false) {
+    res.status(401).json({ message: 'Email or password is incorrect' })
+    return
+  }
 
   const role = normalizeUserRole(user.role)
   if (!role) {
