@@ -254,32 +254,32 @@ describe('organization team routes', () => {
       method: 'PATCH',
       body: JSON.stringify({ role: 'BILLING_MANAGER' }),
     })
-
-    it('updates account status only within the organization and prevents self-deactivation', async () => {
-      const response = await request(`/${mocks.memberId}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: false }),
-      })
-      expect(response.status).toBe(200)
-      expect(mocks.findUser).toHaveBeenCalledWith({ _id: mocks.memberId, organizationId: mocks.organizationId })
-      expect(mocks.updateUser).toHaveBeenCalledWith(
-        { _id: mocks.memberId, organizationId: mocks.organizationId },
-        { $set: { isActive: false } },
-        { new: true, runValidators: true },
-      )
-
-      const self = await request('/000000000000000000000001/status', {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: false }),
-      })
-      expect(self.status).toBe(400)
-    })
     expect(response.status).toBe(200)
     expect(mocks.updateUser).toHaveBeenCalledWith(
       { _id: mocks.memberId, organizationId: mocks.organizationId },
       { $set: { role: 'BILLING_MANAGER' } },
       { new: true, runValidators: true },
     )
+  })
+
+  it('updates account status only within the organization and prevents self-deactivation', async () => {
+    const response = await request(`/${mocks.memberId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false }),
+    })
+    expect(response.status).toBe(200)
+    expect(mocks.findUser).toHaveBeenCalledWith({ _id: mocks.memberId, organizationId: mocks.organizationId })
+    expect(mocks.updateUser).toHaveBeenCalledWith(
+      { _id: mocks.memberId, organizationId: mocks.organizationId },
+      { $set: { isActive: false } },
+      { new: true, runValidators: true },
+    )
+
+    const self = await request('/000000000000000000000001/status', {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false }),
+    })
+    expect(self.status).toBe(400)
   })
 
   it('creates a hashed, organization-scoped invitation and refuses client-selected tenants', async () => {

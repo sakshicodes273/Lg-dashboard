@@ -126,6 +126,18 @@ describe('JWT authentication middleware', () => {
     expect(suspendedOrganization.next).not.toHaveBeenCalled()
   })
 
+  it('rejects deactivated users and clears their session cookie', async () => {
+    setUser({ organizationId, role: 'ORG_ADMIN', isActive: false })
+    const token = jwt.sign({ userId: 'user-1' }, secret, { expiresIn: '1h' })
+    const { res, next, resPromise } = invoke(token)
+    await resPromise
+
+    expect(next).not.toHaveBeenCalled()
+    expect(res.clearCookie).toHaveBeenCalledWith('ledgerguard_session', { path: '/' })
+    expect(res.status).toHaveBeenCalledWith(403)
+    expect(res.json).toHaveBeenCalledWith({ message: 'This account has been deactivated' })
+  })
+
   it('allows a super admin without organization membership', async () => {
     setUser({ role: 'SUPER_ADMIN' })
     const token = jwt.sign({ userId: 'platform-admin' }, secret, { expiresIn: '1h' })

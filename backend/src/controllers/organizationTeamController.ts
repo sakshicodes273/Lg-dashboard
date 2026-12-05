@@ -120,6 +120,7 @@ export async function updateTeamMemberRole(req: AuthenticatedRequest, res: Respo
     const admins = await User.countDocuments({
       organizationId,
       role: { $in: ['ORG_ADMIN', 'owner', 'admin'] },
+      $or: [{ isActive: true }, { isActive: { $exists: false } }],
     }).exec()
     if (admins <= 1) {
       res.status(409).json({ message: 'The organization must have at least one Organization Admin' })
@@ -239,6 +240,7 @@ export async function removeTeamMember(req: AuthenticatedRequest, res: Response)
     const admins = await User.countDocuments({
       organizationId,
       role: { $in: ['ORG_ADMIN', 'owner', 'admin'] },
+      $or: [{ isActive: true }, { isActive: { $exists: false } }],
     }).exec()
     if (admins <= 1) {
       res.status(409).json({ message: 'The organization must have at least one Organization Admin' })
