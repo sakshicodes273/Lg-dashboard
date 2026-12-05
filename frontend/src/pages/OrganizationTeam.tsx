@@ -147,22 +147,22 @@ export function OrganizationTeam({ view }: { view: TeamView }) {
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to remove member')
     }
+  }
 
-    async function toggleMemberStatus(member: TeamMember) {
-      const isActive = !member.isActive
-      if (!window.confirm(`${isActive ? 'Activate' : 'Deactivate'} ${member.name}'s account?`)) return
-      setError('')
-      setNotice('')
-      try {
-        await apiRequest(`/organization/team/${encodeURIComponent(member.id)}/status`, {
-          method: 'PATCH',
-          body: JSON.stringify({ isActive }),
-        })
-        setNotice(`${member.name}'s account was ${isActive ? 'activated' : 'deactivated'}.`)
-        await loadMembers()
-      } catch (requestError) {
-        setError(requestError instanceof Error ? requestError.message : 'Unable to update account status')
-      }
+  async function toggleMemberStatus(member: TeamMember) {
+    const isActive = !member.isActive
+    if (!window.confirm(`${isActive ? 'Activate' : 'Deactivate'} ${member.name}'s account?`)) return
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest(`/organization/team/${encodeURIComponent(member.id)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive }),
+      })
+      setNotice(`${member.name}'s account was ${isActive ? 'activated' : 'deactivated'}.`)
+      await loadMembers()
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Unable to update account status')
     }
   }
 

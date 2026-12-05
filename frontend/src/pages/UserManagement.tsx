@@ -60,6 +60,14 @@ export function UserManagement() {
     }
   }, [loadUsers])
 
+  const loadOrganizations = useCallback(async () => {
+    const firstPage = await apiRequest<{ organizations: OrganizationSummary[]; totalPages: number }>('/super-admin/organizations?limit=100&page=1')
+    if (firstPage.totalPages <= 1) return firstPage.organizations
+    const remainingPages = await Promise.all(Array.from({ length: firstPage.totalPages - 1 }, (_, index) =>
+      apiRequest<{ organizations: OrganizationSummary[] }>(`/super-admin/organizations?limit=100&page=${index + 2}`)))
+    return [...firstPage.organizations, ...remainingPages.flatMap((result) => result.organizations)]
+  }, [])
+
   useEffect(() => {
     let active = true
     setLoading(true)
@@ -72,13 +80,13 @@ export function UserManagement() {
       Promise.all([
         loadUsers(),
         apiRequest<UserStatistics>('/super-admin/users/statistics'),
-        apiRequest<{ organizations: OrganizationSummary[] }>('/super-admin/organizations?limit=100'),
+        loadOrganizations(),
       ])
         .then(([users, stats, orgs]) => {
           if (active) {
             setData(users)
             setStatistics(stats)
-            setOrganizations(orgs.organizations)
+            setOrganizations(orgs)
             setError('')
           }
         })
@@ -86,7 +94,7 @@ export function UserManagement() {
         .finally(() => { if (active) setLoading(false) })
     }
     return () => { active = false }
-  }, [loadUsers, userId])
+  }, [loadOrganizations, loadUsers, userId])
 
   async function saveRole() {
     if (!roleTarget) return

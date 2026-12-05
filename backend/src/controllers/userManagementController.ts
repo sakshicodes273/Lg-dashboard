@@ -234,6 +234,10 @@ export async function updateUserRole(req: AuthenticatedRequest, res: Response): 
     return
   }
   const nextRole = body.role as UserRole
+  if (nextRole !== 'SUPER_ADMIN' && !target.organizationId) {
+    res.status(400).json({ message: 'Organization roles require an assigned organization' })
+    return
+  }
   if (previousRole === 'ORG_ADMIN' && nextRole !== 'ORG_ADMIN' && target.organizationId) {
     const activeAdmins = await User.countDocuments({
       organizationId: target.organizationId,
