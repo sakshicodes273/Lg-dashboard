@@ -109,15 +109,17 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Super Admin | `GET /super-admin/organizations` — search by organization name/ID, filter by active/suspended status, sort by registration date (`sort=asc|desc`), and paginate (`page`, `limit`). Includes admin email and member count. |
 | Super Admin | `GET /super-admin/organizations/:organizationId` — organization profile, administrator, paginated users (`usersPage`, `usersLimit`), tenant resource/usage details, recorded billing summary, and registration activity. |
 | Super Admin | `POST /super-admin/organizations`, `PATCH /super-admin/organizations/:organizationId` — create, rename, suspend, or activate organizations. |
+| Super Admin user management | `GET /super-admin/users/statistics`, `GET /super-admin/users` — database-backed user and pending-invitation statistics, search, organization/role/status filters, sorting, and pagination. |
+| Super Admin user management | `GET /super-admin/users/:userId`, `PATCH /super-admin/users/:userId/role`, `PATCH /super-admin/users/:userId/status` — safe user profile and organization details, role assignment, and account activation/deactivation. Self changes are rejected and account/role actions are recorded. |
 | Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
 | Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |
 | Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name and optional India business/contact details. |
-| Workspace team | `GET /organization/team` — searchable/paginated members for the authenticated organization; `PATCH` and `DELETE /organization/team/:userId` are Organization-Admin-only. |
+| Workspace team | `GET /organization/team` — searchable/paginated members for the authenticated organization; `PATCH` and `DELETE /organization/team/:userId` plus `PATCH /organization/team/:userId/status` are Organization-Admin-only and tenant-scoped. |
 | Workspace invitations | `GET`/`POST /organization/team/invitations`, `DELETE /organization/team/invitations/:invitationId` — manage organization-scoped invitations. `POST /organization/team/invitations/accept` accepts a one-time token without requiring a session. |
 
 Analytics and billing endpoints derive the organization from the authenticated user's current database membership. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
 
-Super Admin endpoints require a current `SUPER_ADMIN` role loaded from the shared user database. Organization users cannot access platform endpoints. Organization lifecycle creation and access controls are available; organization member management is scoped to the current membership and invitations are not sent by email.
+Super Admin endpoints require a current `SUPER_ADMIN` role loaded from the shared user database. Organization users cannot access platform endpoints. Organization lifecycle creation and access controls are available; organization member management is scoped to the current membership and invitations are not sent by email. User passwords and session tokens are excluded from user-management responses. Account status defaults to active for new accounts, and deactivated accounts cannot sign in or continue making authenticated requests. Last-login data is not currently recorded.
 
 Usage creation/listing currently exists in the backend analytics service but is not exposed as a usage-record HTTP API. Billing transactions remain pending until a payment-processing integration updates their status; creating a transaction does not charge a payment method.
 
