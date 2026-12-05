@@ -214,6 +214,7 @@ describe('organization team routes', () => {
     expect(response.status).toBe(200)
     expect(mocks.findUsers).toHaveBeenCalledWith({
       organizationId: mocks.organizationId,
+      role: { $ne: 'SUPER_ADMIN' },
       $or: [{ name: /Member/i }, { email: /Member/i }],
     })
     expect(await response.json()).toMatchObject({
@@ -256,7 +257,7 @@ describe('organization team routes', () => {
     })
     expect(response.status).toBe(200)
     expect(mocks.updateUser).toHaveBeenCalledWith(
-      { _id: mocks.memberId, organizationId: mocks.organizationId },
+      { _id: mocks.memberId, organizationId: mocks.organizationId, role: { $ne: 'SUPER_ADMIN' } },
       { $set: { role: 'BILLING_MANAGER' } },
       { new: true, runValidators: true },
     )
@@ -268,9 +269,9 @@ describe('organization team routes', () => {
       body: JSON.stringify({ isActive: false }),
     })
     expect(response.status).toBe(200)
-    expect(mocks.findUser).toHaveBeenCalledWith({ _id: mocks.memberId, organizationId: mocks.organizationId })
+    expect(mocks.findUser).toHaveBeenCalledWith({ _id: mocks.memberId, organizationId: mocks.organizationId, role: { $ne: 'SUPER_ADMIN' } })
     expect(mocks.updateUser).toHaveBeenCalledWith(
-      { _id: mocks.memberId, organizationId: mocks.organizationId },
+      { _id: mocks.memberId, organizationId: mocks.organizationId, role: { $ne: 'SUPER_ADMIN' } },
       { $set: { isActive: false } },
       { new: true, runValidators: true },
     )
@@ -280,6 +281,13 @@ describe('organization team routes', () => {
       body: JSON.stringify({ isActive: false }),
     })
     expect(self.status).toBe(400)
+
+    mocks.setTargetRole('SUPER_ADMIN')
+    const platformAccount = await request(`/${mocks.memberId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false }),
+    })
+    expect(platformAccount.status).toBe(403)
   })
 
   it('creates a hashed, organization-scoped invitation and refuses client-selected tenants', async () => {

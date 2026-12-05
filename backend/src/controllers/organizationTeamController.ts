@@ -54,7 +54,7 @@ export async function listTeamMembers(req: AuthenticatedRequest, res: Response):
     return
   }
 
-  const filter: Record<string, unknown> = { organizationId }
+  const filter: Record<string, unknown> = { organizationId, role: { $ne: 'SUPER_ADMIN' } }
   if (search) {
     const expression = new RegExp(escapeRegex(search), 'i')
     filter.$or = [{ name: expression }, { email: expression }]
@@ -108,7 +108,7 @@ export async function updateTeamMemberRole(req: AuthenticatedRequest, res: Respo
     return
   }
 
-  const filter = { _id: req.params.userId, organizationId }
+  const filter = { _id: req.params.userId, organizationId, role: { $ne: 'SUPER_ADMIN' } }
   const target = await User.findOne(filter).select('role').lean().exec()
   if (!target) {
     res.status(404).json({ message: 'Member was not found in this organization' })
@@ -116,6 +116,10 @@ export async function updateTeamMemberRole(req: AuthenticatedRequest, res: Respo
   }
 
   const currentRole = normalizeUserRole(target.role)
+  if (currentRole === 'SUPER_ADMIN') {
+    res.status(403).json({ message: 'Organization Admins cannot manage Super Admin accounts' })
+    return
+  }
   if (isOrganizationAdmin(currentRole) && body.role !== 'ORG_ADMIN') {
     const admins = await User.countDocuments({
       organizationId,
@@ -174,10 +178,14 @@ export async function updateTeamMemberStatus(req: AuthenticatedRequest, res: Res
     return
   }
 
-  const filter = { _id: req.params.userId, organizationId }
+  const filter = { _id: req.params.userId, organizationId, role: { $ne: 'SUPER_ADMIN' } }
   const target = await User.findOne(filter).select('role isActive').lean().exec()
   if (!target) {
     res.status(404).json({ message: 'Member was not found in this organization' })
+    return
+  }
+  if (normalizeUserRole(target.role) === 'SUPER_ADMIN') {
+    res.status(403).json({ message: 'Organization Admins cannot manage Super Admin accounts' })
     return
   }
   if (target.isActive !== false && body.isActive === false && isOrganizationAdmin(normalizeUserRole(target.role))) {
@@ -230,10 +238,14 @@ export async function removeTeamMember(req: AuthenticatedRequest, res: Response)
     return
   }
 
-  const filter = { _id: req.params.userId, organizationId }
+  const filter = { _id: req.params.userId, organizationId, role: { $ne: 'SUPER_ADMIN' } }
   const target = await User.findOne(filter).select('role').lean().exec()
   if (!target) {
     res.status(404).json({ message: 'Member was not found in this organization' })
+    return
+  }
+  if (normalizeUserRole(target.role) === 'SUPER_ADMIN') {
+    res.status(403).json({ message: 'Organization Admins cannot manage Super Admin accounts' })
     return
   }
   if (isOrganizationAdmin(normalizeUserRole(target.role))) {
