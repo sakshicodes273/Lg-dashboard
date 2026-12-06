@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   role: 'ORG_ADMIN',
+  permissions: undefined as string[] | undefined,
 }))
 
 vi.mock('../context/AuthContext', () => ({
@@ -18,6 +19,7 @@ vi.mock('../context/AuthContext', () => ({
       organizationId: 'org-1',
       role: mocks.role,
     },
+    permissions: mocks.permissions,
     organizationName: 'Example Organization',
     signOut: mocks.signOut,
   }),
@@ -40,6 +42,7 @@ describe('DashboardLayout logout', () => {
   beforeEach(() => {
     mocks.signOut.mockReset()
     mocks.role = 'ORG_ADMIN'
+    mocks.permissions = undefined
   })
 
   afterEach(cleanup)
@@ -79,5 +82,13 @@ describe('DashboardLayout logout', () => {
     expect(screen.getByRole('link', { name: /resource inventory/i })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /invite members/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /budget management/i })).toBeNull()
+  })
+
+  it('hides mapped navigation items when the server omits their permission', () => {
+    mocks.permissions = ['dashboard:VIEW', 'billing-ledger:VIEW']
+    renderLayout()
+
+    expect(screen.getByRole('link', { name: /billing ledger/i })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /resource management/i })).toBeNull()
   })
 })

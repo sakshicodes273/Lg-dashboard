@@ -204,6 +204,13 @@ describe('role-based panel routing', () => {
     expect(await screen.findByText('Role management stub')).toBeTruthy()
   })
 
+  it('shows an explicit unauthorized page when an organization role opens role management', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    renderRoutes('/super-admin/roles')
+
+    expect(await screen.findByRole('heading', { name: /you don't have access to this page/i })).toBeTruthy()
+  })
+
   it('keeps the invitation acceptance form available from a secure invite link', async () => {
     renderRoutes('/accept-invitation')
     expect(await screen.findByText('Accept invitation stub')).toBeTruthy()

@@ -129,6 +129,7 @@ vi.mock('../src/models/User.js', () => ({
     admin: 'ORG_ADMIN',
     member: 'DEVELOPER',
   }[role] ?? role),
+  userRoles: ['SUPER_ADMIN', 'ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'],
 }))
 
 vi.mock('../src/models/Organization.js', () => ({

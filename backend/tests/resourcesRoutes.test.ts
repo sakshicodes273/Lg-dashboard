@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   findOrganization: vi.fn(),
   userRole: 'ORG_ADMIN',
   tenantConnection: {},
+  rolePermissionOverride: null as { permissions: string[] } | null,
+  setRolePermissionOverride: (permissions: string[] | null) => {
+    mocks.rolePermissionOverride = permissions ? { permissions } : null
+  },
 }))
 
 vi.mock('../src/services/resourceService.js', () => ({
@@ -39,7 +43,11 @@ vi.mock('../src/models/Organization.js', () => ({
 
 vi.mock('../src/models/RolePermission.js', () => ({
   RolePermission: {
-    findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+    findOne: () => ({
+      select: () => ({
+        lean: () => ({ exec: async () => mocks.rolePermissionOverride }),
+      }),
+    }),
   },
 }))
 
@@ -70,6 +78,7 @@ describe('managed resources routes', () => {
       { expiresIn: '7d' },
     )
     mocks.userRole = 'ORG_ADMIN'
+    mocks.setRolePermissionOverride(null)
     mocks.findUserById.mockReturnValue({
       select: () => ({ lean: () => ({ exec: async () => ({ organizationId, role: mocks.userRole }) }) }),
     })
@@ -202,5 +211,15 @@ describe('managed resources routes', () => {
     })
     expect(denied.status).toBe(403)
     expect(mocks.createManagedResource).not.toHaveBeenCalled()
+  })
+
+  it('enforces database permission overrides on protected API requests', async () => {
+    mocks.userRole = 'VIEWER'
+    mocks.setRolePermissionOverride([])
+
+    const denied = await request('/')
+    expect(denied.status).toBe(403)
+    expect(await denied.json()).toEqual({ message: 'You do not have permission to perform this action' })
+    expect(mocks.listManagedResources).not.toHaveBeenCalled()
   })
 })
