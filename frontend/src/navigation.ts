@@ -47,6 +47,20 @@ export interface NavigationItem {
   roles: readonly AppRole[]
 }
 
+const organizationPermissionByItem: Record<string, string> = {
+  overview: 'dashboard:VIEW',
+  'resource-management': 'resource-management:VIEW',
+  'usage-analytics': 'usage-analytics:VIEW',
+  'billing-ledger': 'billing-ledger:VIEW',
+}
+
+const platformPermissionByItem: Record<string, string> = {
+  dashboard: 'dashboard:VIEW',
+  organizations: 'organizations:VIEW',
+  users: 'user-management:VIEW',
+  roles: 'roles-permissions:VIEW',
+}
+
 const allOrganizationRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER']
 const dashboardRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER', 'VIEWER']
 const adminAndBillingRoles: readonly AppRole[] = ['ORG_ADMIN', 'BILLING_MANAGER']
@@ -116,8 +130,16 @@ export const organizationNavigation: readonly NavigationItem[] = [
   { key: 'profile', label: 'My Profile', path: '/organization/profile', section: 'ACCOUNT & SUPPORT', icon: Users, roles: allOrganizationRoles },
 ]
 
-export function canAccessModule(role: AppRole, item: NavigationItem): boolean {
-  return item.roles.includes(role)
+export function canAccessModule(role: AppRole, item: NavigationItem, permissions?: readonly string[]): boolean {
+  if (!item.roles.includes(role)) return false
+  const requiredPermission = organizationPermissionByItem[item.key]
+  return !requiredPermission || !permissions || permissions.includes(requiredPermission)
+}
+
+export function canAccessPlatformModule(role: AppRole, item: NavigationItem, permissions?: readonly string[]): boolean {
+  if (!item.roles.includes(role)) return false
+  const requiredPermission = platformPermissionByItem[item.key]
+  return !requiredPermission || !permissions || permissions.includes(requiredPermission)
 }
 
 export function roleHome(role: AppRole): string {

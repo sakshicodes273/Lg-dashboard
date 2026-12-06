@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { SuperAdminLayout } from './layouts/SuperAdminLayout'
@@ -21,6 +21,7 @@ const OrganizationTeam = lazy(() => import('./pages/OrganizationTeam').then(({ O
 const UserManagement = lazy(() => import('./pages/UserManagement').then(({ UserManagement: page }) => ({ default: page })))
 const RoleManagement = lazy(() => import('./pages/RoleManagement').then(({ RoleManagement: page }) => ({ default: page })))
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
+const UnauthorizedAccess = lazy(() => import('./pages/UnauthorizedAccess').then(({ UnauthorizedAccess: page }) => ({ default: page })))
 
 function PageLoading() {
   return <div className="analytics-state" role="status"><span className="loader" /> Loading page…</div>
@@ -83,9 +84,14 @@ function OrganizationRoutes() {
 
 function SuperAdminRoutes() {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="app-loading"><span className="loader" />Loading your platform</div>
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== 'SUPER_ADMIN') return <Navigate to="/organization" replace />
+  if (user.role !== 'SUPER_ADMIN') {
+    return location.pathname.startsWith('/super-admin/roles')
+      ? <UnauthorizedAccess />
+      : <Navigate to="/organization" replace />
+  }
 
   function superAdminPage(key: string) {
     switch (key) {
@@ -111,6 +117,7 @@ function SuperAdminRoutes() {
       <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="notifications" element={<Notifications />} />
+          <Route path="roles/:role" element={<RoleManagement />} />
           <Route path="organizations/:organizationId" element={<OrganizationDetails />} />
           <Route path="users/:userId" element={<UserManagement />} />
           {superAdminNavigation.map((item) => item.key === 'dashboard'

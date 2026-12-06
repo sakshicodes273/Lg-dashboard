@@ -3,16 +3,17 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
-import { superAdminNavigation } from '../navigation'
+import { canAccessPlatformModule, superAdminNavigation } from '../navigation'
 
 export function SuperAdminLayout({ children }: { children: ReactNode }) {
-  const { user, signOut } = useAuth()
+  const { user, permissions, signOut } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const navigationItem = [...superAdminNavigation]
+  const visibleNavigation = superAdminNavigation.filter((item) => user && canAccessPlatformModule(user.role, item, permissions))
+  const navigationItem = [...visibleNavigation]
     .sort((left, right) => right.path.length - left.path.length)
     .find((item) => item.path === '/super-admin'
       ? location.pathname === item.path || location.pathname === `${item.path}/`
@@ -57,8 +58,8 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="platform-badge"><ShieldCheck size={15} /> PLATFORM ADMIN</div>
         <nav className="main-nav" aria-label="Platform navigation">
-          {superAdminNavigation.map((item, index) => {
-            const startsSection = index === 0 || item.section !== superAdminNavigation[index - 1].section
+          {visibleNavigation.map((item, index) => {
+            const startsSection = index === 0 || item.section !== visibleNavigation[index - 1].section
             const Icon = item.icon
             return (
               <div className="navigation-entry" key={item.key}>

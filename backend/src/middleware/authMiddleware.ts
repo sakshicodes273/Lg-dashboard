@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken'
 import { getJwtSecret } from '../config/security.js'
 import { Organization } from '../models/Organization.js'
 import { normalizeUserRole, User, type UserRole } from '../models/User.js'
+import { permissionForRequest, type PermissionKey } from '../constants/permissions.js'
+import { getRolePermissions } from '../services/permissionService.js'
 
 const organizationIdPattern = /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i
 
@@ -98,6 +100,27 @@ export function requireRoles(...allowedRoles: UserRole[]) {
       res.status(403).json({ message: 'You do not have permission to perform this action' })
       return
     }
+    const permission = permissionForRequest(req.baseUrl, req.path, req.method, req.query)
+    if (permission) {
+      requirePermission(permission)(req, res, next)
+      return
+    }
     next()
+  }
+}
+
+export function requirePermission(permission: PermissionKey) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.auth) {
+      res.status(401).json({ message: 'Authentication required' })
+      return
+    }
+    getRolePermissions(req.auth.role).then((permissions) => {
+      if (!permissions.includes(permission)) {
+        res.status(403).json({ message: 'You do not have permission to perform this action' })
+        return
+      }
+      next()
+    }).catch(next)
   }
 }

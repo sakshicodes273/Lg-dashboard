@@ -1,25 +1,31 @@
 import { model, Schema } from 'mongoose'
 
-export type AdminActionType = 'role_updated' | 'account_activated' | 'account_deactivated'
+export type AdminActionType = 'role_updated' | 'account_activated' | 'account_deactivated' | 'role_permissions_updated'
 
 export interface AdminActionRecord {
   actorUserId: string
-  targetUserId: string
+  targetUserId?: string
   organizationId?: string
+  affectedRole?: string
   action: AdminActionType
   previousRole?: string
   newRole?: string
+  previousPermissions?: string[]
+  newPermissions?: string[]
   createdAt?: Date
 }
 
 const adminActionSchema = new Schema<AdminActionRecord>(
   {
     actorUserId: { type: String, required: true, index: true },
-    targetUserId: { type: String, required: true, index: true },
+    targetUserId: { type: String, index: true },
     organizationId: { type: String, index: true },
-    action: { type: String, enum: ['role_updated', 'account_activated', 'account_deactivated'], required: true },
+    affectedRole: { type: String },
+    action: { type: String, enum: ['role_updated', 'account_activated', 'account_deactivated', 'role_permissions_updated'], required: true },
     previousRole: { type: String },
     newRole: { type: String },
+    previousPermissions: [{ type: String }],
+    newPermissions: [{ type: String }],
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 )

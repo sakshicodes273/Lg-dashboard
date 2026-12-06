@@ -586,9 +586,51 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .role-card li { color: #a9bac1; font-size: 9px; }
 .role-card li::before { content: '•'; margin-right: 6px; color: #72d3cd; }
 .team-status-action { margin-left: 5px; }
+.role-page-heading { align-items: flex-end; }
+.role-matrix-link { width: auto; gap: 7px; padding: 0 11px; text-decoration: none; }
+.role-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 11px; margin-bottom: 15px; }
+.role-summary-card { display: block; min-width: 0; padding: 14px; color: inherit; text-decoration: none; transition: border-color .16s ease, transform .16s ease; }
+.role-summary-card:hover, .role-summary-card.is-selected { border-color: rgba(99, 215, 210, .4); transform: translateY(-1px); }
+.role-summary-card .role-card-heading h2 { text-transform: capitalize; }
+.role-summary-card > p { min-height: 42px; margin: 11px 0; color: #91a5af; font-size: 9px; line-height: 1.55; }
+.role-summary-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 10px; border-top: 1px solid rgba(149, 183, 199, .08); color: #91a5af; font-size: 9px; }
+.role-summary-metrics strong { color: #d7e4e6; font-size: 11px; }
+.role-status { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #86d2ae; }
+.role-status i { width: 6px; height: 6px; border-radius: 50%; background: #64d39e; }
+.permission-matrix-panel { padding: 16px 0 0; }
+.permission-matrix-panel > .resource-analytics-heading { padding: 0 16px 12px; }
+.permission-matrix-panel .resource-analytics-heading h2 { margin: 3px 0; color: #dce8e9; font-size: 14px; font-weight: 600; }
+.permission-matrix-panel .resource-analytics-heading p { margin: 5px 0 0; color: #91a5af; font-size: 9px; }
+.permission-matrix-scroll { overflow-x: auto; border-top: 1px solid rgba(149, 183, 199, .1); }
+.permission-matrix { width: 100%; min-width: 1160px; border-collapse: collapse; }
+.permission-matrix th, .permission-matrix td { padding: 10px; border-bottom: 1px solid rgba(149, 183, 199, .08); text-align: left; vertical-align: top; }
+.permission-matrix thead th { position: sticky; top: 0; color: #8da3ad; background: #0e2331; font-size: 9px; font-weight: 600; white-space: nowrap; }
+.permission-matrix tbody tr.is-selected { background: rgba(81, 215, 209, .035); }
+.permission-matrix tbody th { min-width: 125px; color: #d9e5e7; font-size: 9px; font-weight: 600; white-space: nowrap; }
+.permission-matrix tbody th a { color: inherit; text-decoration: none; }
+.permission-matrix tbody th a:hover { color: #8bd6d1; }
+.permission-matrix tbody th span { display: block; margin-top: 5px; color: #8297a5; font-size: 8px; font-weight: 400; }
+.permission-actions { display: flex; flex-wrap: wrap; gap: 5px 9px; min-width: 115px; }
+.permission-actions label { display: inline-flex; align-items: center; gap: 4px; color: #a9bac1; font-size: 8px; white-space: nowrap; }
+.permission-actions label.is-unavailable { color: #647984; }
+.permission-actions input { accent-color: #59c7c1; }
+.permission-matrix-save { min-width: 105px; }
+.permission-matrix-save > span { display: block; margin-top: 5px; color: #8297a5; font-size: 8px; white-space: nowrap; }
+.permission-matrix-save .export-button { width: auto; height: 28px; padding: 0 8px; font-size: 9px; }
+.permission-saved { display: inline-flex !important; align-items: center; gap: 4px; color: #86d2ae !important; }
+.role-save-notice { display: flex; align-items: center; gap: 7px; margin: 0 0 13px; padding: 10px 12px; color: #9ce1bf; background: rgba(77, 188, 132, .08); border: 1px solid rgba(77, 188, 132, .18); border-radius: 5px; font-size: 10px; }
+.role-confirm-dialog { width: min(440px, calc(100vw - 32px)); margin: auto; }
+.role-confirm-dialog h2 { margin: 4px 0; color: #dce8e9; font-size: 17px; }
+.unauthorized-page { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: #081723; }
+.unauthorized-card { display: grid; justify-items: center; max-width: 445px; padding: 33px; text-align: center; }
+.unauthorized-icon { display: grid; width: 48px; height: 48px; margin-bottom: 17px; place-items: center; color: #f0a29b; background: rgba(237, 130, 121, .09); border: 1px solid rgba(237, 130, 121, .18); border-radius: 50%; }
+.unauthorized-card h1 { margin: 9px 0; color: #e2ecee; font: 500 24px/1.2 var(--font-display); }
+.unauthorized-card p { margin: 0 0 18px; color: #91a5af; font-size: 11px; line-height: 1.6; }
+.unauthorized-card .export-button { width: auto; padding: 0 12px; text-decoration: none; }
 @media (max-width: 760px) {
   .user-statistics { grid-template-columns: 1fr; }
   .user-detail-grid, .role-cards { grid-template-columns: 1fr; }
   .role-card ul { grid-template-columns: 1fr; }
   .managed-users-table { min-width: 1050px; }
+  .role-page-heading { align-items: flex-start; flex-direction: column; }
 }

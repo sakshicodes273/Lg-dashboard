@@ -6,6 +6,7 @@ import { getJwtSecret } from '../config/security.js'
 import { Organization } from '../models/Organization.js'
 import { normalizeUserRole, User, type StoredUserRole } from '../models/User.js'
 import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
+import { getRolePermissions } from '../services/permissionService.js'
 
 const sessionCookie = 'ledgerguard_session'
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000
@@ -97,7 +98,7 @@ export async function register(req: Request, res: Response): Promise<void> {
       { algorithm: 'HS256', expiresIn: '7d' },
     )
     setSessionCookie(res, token)
-    res.status(201).json({ user: publicUser(user) })
+    res.status(201).json({ user: publicUser(user), permissions: await getRolePermissions('ORG_ADMIN') })
   } catch (error) {
     if (organizationId) await Organization.deleteOne({ organizationId }).catch(() => undefined)
     throw error
@@ -166,6 +167,7 @@ export async function login(req: Request, res: Response): Promise<void> {
   res.json({
     user: publicUser(user),
     organization: organization ? { name: organization.name } : null,
+    permissions: await getRolePermissions(role),
   })
 }
 
@@ -180,7 +182,11 @@ export async function currentUser(req: AuthenticatedRequest, res: Response): Pro
   const organization = user.organizationId
     ? await Organization.findOne({ organizationId: user.organizationId }).select('name -_id')
     : null
-  res.json({ user: publicUser(user), organization: organization ? { name: organization.name } : null })
+  res.json({
+    user: publicUser(user),
+    organization: organization ? { name: organization.name } : null,
+    permissions: req.auth?.role ? await getRolePermissions(req.auth.role) : [],
+  })
 }
 
 export function logout(_req: Request, res: Response): void {

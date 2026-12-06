@@ -7,6 +7,7 @@ import {
   updateOrganization,
 } from '../controllers/superAdminController.js'
 import { requireAuth, requireRoles } from '../middleware/authMiddleware.js'
+import { listRolePermissions, updateRolePermissions } from '../controllers/rolePermissionController.js'
 import {
   listUsers,
   updateUserRole,
@@ -28,5 +29,7 @@ superAdminRoutes.get('/organizations', listOrganizations)
 superAdminRoutes.get('/organizations/:organizationId', organizationDetails)
 superAdminRoutes.post('/organizations', createOrganization)
 superAdminRoutes.patch('/organizations/:organizationId', updateOrganization)
+superAdminRoutes.get('/roles', listRolePermissions)
+superAdminRoutes.patch('/roles/:role', updateRolePermissions)
 
 export default superAdminRoutes

@@ -14,7 +14,7 @@ const roleLabels = {
 } as const
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, organizationName, signOut } = useAuth()
+  const { user, permissions, organizationName, signOut } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
@@ -22,7 +22,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
   const navigationItem = user
     ? [...organizationNavigation]
-      .filter((item) => canAccessModule(user.role, item))
+      .filter((item) => canAccessModule(user.role, item, permissions))
       .sort((left, right) => right.path.length - left.path.length)
       .find((item) => item.path === '/organization'
         ? location.pathname === item.path || location.pathname === `${item.path}/`
@@ -69,7 +69,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="workspace-copy"><strong>{organizationName || 'Your workspace'}</strong><span>{user ? roleLabels[user.role] : 'Organization workspace'}</span></div>
         </div>
         <nav className="main-nav" aria-label="Organization navigation">
-          {organizationNavigation.filter((item) => user && canAccessModule(user.role, item)).map((item, index, visibleItems) => {
+          {organizationNavigation.filter((item) => user && canAccessModule(user.role, item, permissions)).map((item, index, visibleItems) => {
             const startsSection = index === 0 || item.section !== visibleItems[index - 1].section
             const Icon = item.icon
             return (
