@@ -102,10 +102,11 @@ function SuperAdminRoutes() {
       ? <UnauthorizedAccess />
       : <Navigate to="/organization" replace />
   }
+  const currentUser = user
 
   function superAdminPage(key: string) {
     const navigationItem = superAdminNavigation.find((item) => item.key === key)
-    if (navigationItem && !canAccessPlatformModule(user.role, navigationItem, permissions)) {
+    if (navigationItem && !canAccessPlatformModule(currentUser.role, navigationItem, permissions)) {
       return <UnauthorizedAccess />
     }
     switch (key) {

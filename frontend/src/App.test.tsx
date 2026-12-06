@@ -6,15 +6,18 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => {
   let user: Record<string, unknown> | null = null
+  let permissions: string[] | undefined
   return {
     setUser: (nextUser: Record<string, unknown> | null) => { user = nextUser },
     getUser: () => user,
+    setPermissions: (nextPermissions: string[] | undefined) => { permissions = nextPermissions },
+    getPermissions: () => permissions,
   }
 })
 
 vi.mock('./context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAuth: () => ({ user: mocks.getUser(), loading: false }),
+  useAuth: () => ({ user: mocks.getUser(), permissions: mocks.getPermissions(), loading: false }),
 }))
 
 vi.mock('./layouts/DashboardLayout', () => ({
@@ -93,6 +96,7 @@ describe('role-based panel routing', () => {
   afterEach(() => {
     cleanup()
     mocks.setUser(null)
+    mocks.setPermissions(undefined)
   })
 
   it('redirects a Super Admin to the platform dashboard', async () => {
@@ -207,6 +211,14 @@ describe('role-based panel routing', () => {
   it('shows an explicit unauthorized page when an organization role opens role management', async () => {
     mocks.setUser({ role: 'ORG_ADMIN' })
     renderRoutes('/super-admin/roles')
+
+    expect(await screen.findByRole('heading', { name: /you don't have access to this page/i })).toBeTruthy()
+  })
+
+  it('blocks direct organization routes when their database permission is absent', async () => {
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    mocks.setPermissions(['dashboard:VIEW'])
+    renderRoutes('/organization/resources')
 
     expect(await screen.findByRole('heading', { name: /you don't have access to this page/i })).toBeTruthy()
   })
