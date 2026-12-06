@@ -130,6 +130,23 @@ export const organizationNavigation: readonly NavigationItem[] = [
   { key: 'profile', label: 'My Profile', path: '/organization/profile', section: 'ACCOUNT & SUPPORT', icon: Users, roles: allOrganizationRoles },
 ]
 
+const organizationSidebarPaths = new Set([
+  '/organization',
+  '/organization/settings',
+  '/organization/team',
+  '/organization/team/invitations',
+  '/organization/resources',
+  '/organization/billing',
+  '/organization/notifications',
+  '/organization/help',
+])
+
+export const superAdminSidebarNavigation = superAdminNavigation.filter(({ key }) =>
+  ['dashboard', 'organizations', 'users', 'roles'].includes(key))
+
+export const organizationSidebarNavigation = organizationNavigation.filter(({ path }) =>
+  organizationSidebarPaths.has(path))
+
 export function canAccessModule(role: AppRole, item: NavigationItem, permissions?: readonly string[]): boolean {
   if (!item.roles.includes(role)) return false
   const requiredPermission = organizationPermissionByItem[item.key]

@@ -79,7 +79,8 @@ describe('DashboardLayout logout', () => {
     renderLayout()
 
     expect(screen.getByRole('link', { name: /billing ledger/i })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /resource inventory/i })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /resource inventory/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /resource management/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /invite members/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /budget management/i })).toBeNull()
   })
@@ -90,5 +91,16 @@ describe('DashboardLayout logout', () => {
 
     expect(screen.getByRole('link', { name: /billing ledger/i })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /resource management/i })).toBeNull()
+  })
+
+  it('shows primary organization pages and hides unsupported sidebar options', () => {
+    renderLayout()
+
+    expect(screen.getByRole('link', { name: /overview/i })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /team members/i })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /billing ledger/i })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /departments/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /resource inventory/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /usage monitoring/i })).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
-import { canAccessModule, organizationNavigation } from '../navigation'
+import { canAccessModule, organizationNavigation, organizationSidebarNavigation } from '../navigation'
 
 const roleLabels = {
   SUPER_ADMIN: 'Super Admin',
@@ -69,7 +69,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="workspace-copy"><strong>{organizationName || 'Your workspace'}</strong><span>{user ? roleLabels[user.role] : 'Organization workspace'}</span></div>
         </div>
         <nav className="main-nav" aria-label="Organization navigation">
-          {organizationNavigation.filter((item) => user && canAccessModule(user.role, item, permissions)).map((item, index, visibleItems) => {
+          {organizationSidebarNavigation.filter((item) => user && canAccessModule(user.role, item, permissions)).map((item, index, visibleItems) => {
             const startsSection = index === 0 || item.section !== visibleItems[index - 1].section
             const Icon = item.icon
             return (

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Brand } from '../components/Brand'
-import { canAccessPlatformModule, superAdminNavigation } from '../navigation'
+import { canAccessPlatformModule, superAdminNavigation, superAdminSidebarNavigation } from '../navigation'
 
 export function SuperAdminLayout({ children }: { children: ReactNode }) {
   const { user, permissions, signOut } = useAuth()
@@ -12,8 +12,9 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const visibleNavigation = superAdminNavigation.filter((item) => user && canAccessPlatformModule(user.role, item, permissions))
-  const navigationItem = [...visibleNavigation]
+  const visibleNavigation = superAdminSidebarNavigation.filter((item) => user && canAccessPlatformModule(user.role, item, permissions))
+  const navigationItem = superAdminNavigation
+    .filter((item) => user && canAccessPlatformModule(user.role, item, permissions))
     .sort((left, right) => right.path.length - left.path.length)
     .find((item) => item.path === '/super-admin'
       ? location.pathname === item.path || location.pathname === `${item.path}/`
