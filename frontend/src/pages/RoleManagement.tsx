@@ -32,7 +32,7 @@ function roleTitle(role: string) {
 
 export function RoleManagement() {
   const { role: roleParam } = useParams()
-  const { user, permissions: signedInPermissions, updatePermissions } = useAuth()
+  const { user, updatePermissions } = useAuth()
   const [roles, setRoles] = useState<RoleRecord[]>([])
   const [permissionCatalog, setPermissionCatalog] = useState<Permission[]>([])
   const [drafts, setDrafts] = useState<Record<string, string[]>>({})

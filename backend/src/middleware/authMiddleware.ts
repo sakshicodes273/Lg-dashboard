@@ -100,7 +100,7 @@ export function requireRoles(...allowedRoles: UserRole[]) {
       res.status(403).json({ message: 'You do not have permission to perform this action' })
       return
     }
-    const permission = permissionForRequest(req.baseUrl, req.path, req.method, req.query)
+    const permission = permissionForRequest(req.baseUrl || '', req.path || '/', req.method || 'GET', req.query ?? {})
     if (permission) {
       requirePermission(permission)(req, res, next)
       return
