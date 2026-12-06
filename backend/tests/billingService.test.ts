@@ -144,6 +144,12 @@ vi.mock('../src/models/Organization.js', () => ({
   Organization: { findOne: mocks.findOrganization },
 }))
 
+vi.mock('../src/models/RolePermission.js', () => ({
+  RolePermission: {
+    findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+  },
+}))
+
 import app from '../src/app.js'
 import { createBillingTransaction } from '../src/services/billingService.js'
 

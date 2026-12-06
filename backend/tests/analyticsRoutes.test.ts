@@ -39,6 +39,12 @@ vi.mock('../src/models/Organization.js', () => ({
   Organization: { findOne: mocks.findOrganization },
 }))
 
+vi.mock('../src/models/RolePermission.js', () => ({
+  RolePermission: {
+    findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+  },
+}))
+
 import app from '../src/app.js'
 
 const secret = 'analytics-route-test-secret-with-at-least-32-characters'

@@ -103,6 +103,11 @@ vi.mock('../src/models/OrganizationInvitation.js', () => ({
 vi.mock('../src/models/AdminAction.js', () => ({
   AdminAction: { create: mocks.createAction, find: mocks.findActions },
 }))
+vi.mock('../src/models/RolePermission.js', () => ({
+  RolePermission: {
+    findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+  },
+}))
 
 import app from '../src/app.js'
 

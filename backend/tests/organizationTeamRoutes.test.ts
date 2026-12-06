@@ -117,6 +117,12 @@ vi.mock('../src/models/Organization.js', () => ({
   Organization: { findOne: mocks.findOrganization },
 }))
 
+vi.mock('../src/models/RolePermission.js', () => ({
+  RolePermission: {
+    findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+  },
+}))
+
 vi.mock('../src/models/OrganizationInvitation.js', () => ({
   OrganizationInvitation: {
     find: mocks.findInvitations,

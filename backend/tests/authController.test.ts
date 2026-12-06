@@ -32,8 +32,14 @@ vi.mock('../src/models/Organization.js', () => ({
     deleteOne: mocks.organizationDeleteOne,
   },
 }))
+vi.mock('../src/models/RolePermission.js', () => ({
+  RolePermission: {
+    findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
+  },
+}))
 
 import { login, register } from '../src/controllers/authController.js'
+import { defaultRolePermissions } from '../src/constants/permissions.js'
 
 const secret = 'auth-controller-test-secret-with-at-least-32-characters'
 const organizationId = '00000000-0000-4000-8000-000000000002'
@@ -110,6 +116,7 @@ describe('authentication controllers', () => {
         role: 'ORG_ADMIN',
       },
       organization: { name: 'Example Organization' },
+      permissions: [...defaultRolePermissions.ORG_ADMIN],
     })
   })
 
@@ -164,6 +171,7 @@ describe('authentication controllers', () => {
         role: 'SUPER_ADMIN',
       },
       organization: null,
+      permissions: [...defaultRolePermissions.SUPER_ADMIN],
     })
   })
 
@@ -203,6 +211,7 @@ describe('authentication controllers', () => {
         organizationId,
         role: 'ORG_ADMIN',
       },
+      permissions: [...defaultRolePermissions.ORG_ADMIN],
     })
   })
 

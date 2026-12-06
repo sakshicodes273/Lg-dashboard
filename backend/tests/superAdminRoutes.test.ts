@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => {
   const organizationAggregate = vi.fn()
   const organizationCreate = vi.fn()
   const organizationUpdate = vi.fn()
+  const rolePermissionFind = vi.fn()
+  const rolePermissionUpdate = vi.fn()
+  const createAdminAction = vi.fn()
+  let savedRoleConfiguration: Record<string, unknown> | null = null
   const setRole = (value: string) => { role = value }
 
   user.mockImplementation(() => ({
@@ -48,9 +52,21 @@ const mocks = vi.hoisted(() => {
   organizationAggregate.mockImplementation(() => ({
     exec: async () => [{ _id: '2026-11', count: 1 }],
   }))
-  userAggregate.mockImplementation(() => ({
-    exec: async () => [{ _id: '00000000-0000-4000-8000-000000000001', totalMembers: 1 }],
+  userAggregate.mockImplementation((pipeline?: Array<Record<string, unknown>>) => ({
+    exec: async () => pipeline?.[0]?.$group
+      ? [{ _id: 'ORG_ADMIN', assignedUsers: 3 }]
+      : [{ _id: '00000000-0000-4000-8000-000000000001', totalMembers: 1 }],
   }))
+  rolePermissionFind.mockImplementation(() => ({
+    select: () => ({ lean: () => ({ exec: async () => savedRoleConfiguration }) }),
+  }))
+  rolePermissionUpdate.mockImplementation((_filter: unknown, update: { $set: Record<string, unknown> }) => {
+    savedRoleConfiguration = { ...update.$set, updatedAt: new Date('2026-12-01T00:00:00Z') }
+    return {
+      select: () => ({ lean: () => ({ exec: async () => savedRoleConfiguration }) }),
+    }
+  })
+  createAdminAction.mockImplementation(async (action: Record<string, unknown>) => action)
   userFind.mockImplementation(() => {
     const query: Record<string, unknown> = {}
     for (const method of ['select', 'sort', 'skip', 'limit', 'lean']) {
@@ -92,7 +108,12 @@ const mocks = vi.hoisted(() => {
     organizationAggregate,
     organizationCreate,
     organizationUpdate,
+    rolePermissionFind,
+    rolePermissionUpdate,
+    createAdminAction,
     setRole,
+    resetRoleConfiguration: () => { savedRoleConfiguration = null },
+    getRoleConfiguration: () => savedRoleConfiguration,
   }
 })
 
@@ -119,6 +140,15 @@ vi.mock('../src/models/Organization.js', () => ({
     create: mocks.organizationCreate,
     findOneAndUpdate: mocks.organizationUpdate,
   },
+}))
+vi.mock('../src/models/RolePermission.js', () => ({
+  RolePermission: {
+    findOne: mocks.rolePermissionFind,
+    findOneAndUpdate: mocks.rolePermissionUpdate,
+  },
+}))
+vi.mock('../src/models/AdminAction.js', () => ({
+  AdminAction: { create: mocks.createAdminAction },
 }))
 
 vi.mock('../src/services/tenantConnectionService.js', () => ({
@@ -147,6 +177,10 @@ describe('Super Admin API', () => {
   beforeEach(async () => {
     vi.stubEnv('JWT_SECRET', secret)
     mocks.setRole('SUPER_ADMIN')
+    mocks.resetRoleConfiguration()
+    mocks.rolePermissionFind.mockClear()
+    mocks.rolePermissionUpdate.mockClear()
+    mocks.createAdminAction.mockClear()
     token = jwt.sign({ userId: 'platform-user' }, secret, { expiresIn: '1h' })
     server = app.listen(0)
     await new Promise<void>((resolve) => server.once('listening', resolve))
@@ -284,5 +318,45 @@ describe('Super Admin API', () => {
       body: JSON.stringify({ name: 'x', role: 'SUPER_ADMIN' }),
     })
     expect(invalid.status).toBe(400)
+  })
+
+  it('lists database-backed role assignments and limits permission changes to each role capability', async () => {
+    const response = await request('/roles')
+    expect(response.status).toBe(200)
+    const data = await response.json()
+    expect(data.roles).toHaveLength(5)
+    expect(data.roles.find((role: { role: string }) => role.role === 'ORG_ADMIN')).toMatchObject({
+      assignedUsers: 3,
+      status: 'Active',
+      configuration: 'Default',
+    })
+    expect(data.permissions).toContainEqual({ key: 'resource-management:DELETE', module: 'Resource Management', action: 'DELETE' })
+
+    const elevated = await request('/roles/VIEWER', {
+      method: 'PATCH',
+      body: JSON.stringify({ permissions: ['organizations:CREATE'] }),
+    })
+    expect(elevated.status).toBe(400)
+    expect(mocks.rolePermissionUpdate).not.toHaveBeenCalled()
+
+    const removedCritical = await request('/roles/SUPER_ADMIN', {
+      method: 'PATCH',
+      body: JSON.stringify({ permissions: [] }),
+    })
+    expect(removedCritical.status).toBe(400)
+    expect(mocks.rolePermissionUpdate).not.toHaveBeenCalled()
+
+    const updated = await request('/roles/VIEWER', {
+      method: 'PATCH',
+      body: JSON.stringify({ permissions: [] }),
+    })
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({ role: 'VIEWER', permissions: [], permissionCount: 0 })
+    expect(mocks.getRoleConfiguration()).toMatchObject({ role: 'VIEWER', updatedBy: 'platform-user' })
+    expect(mocks.createAdminAction).toHaveBeenCalledWith(expect.objectContaining({
+      actorUserId: 'platform-user',
+      action: 'role_permissions_updated',
+      affectedRole: 'VIEWER',
+    }))
   })
 })
