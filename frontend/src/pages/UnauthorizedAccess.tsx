@@ -10,7 +10,7 @@ export function UnauthorizedAccess() {
       <span className="unauthorized-icon"><ShieldAlert size={25} /></span>
       <span className="section-label">ACCESS DENIED</span>
       <h1>You don&apos;t have access to this page</h1>
-      <p>Your current role does not allow access to Roles &amp; Permissions. Contact a Super Admin if you need access.</p>
+      <p>Your current role does not allow access to this page. Contact a Super Admin if you need access.</p>
       <Link className="export-button" to={user ? roleHome(user.role) : '/login'}>Return to your dashboard</Link>
     </section>
   </main>

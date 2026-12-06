@@ -18,10 +18,11 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Filtered CSV export of resource analytics (up to 10,000 rows per export).
 - Paginated billing ledger with date/status filters and transaction details.
 - Tenant-scoped resource catalog with create, edit, status, search, filter, and delete workflows.
+- Database-backed role permissions with a Super Admin matrix, bounded grant updates, tenant-aware API checks, and permission-change audit history.
 - Idempotent billing transaction creation backed by Redis locks and MongoDB transactions.
 - Explicit loading, empty, and error states for dashboard and ledger views.
 
-Utilization is shown as unavailable until capacity telemetry is integrated. Dashboard usage costs come from usage records; spending trends and spending comparisons use successful billing transactions. Those transaction amounts cannot be filtered by resource type because transactions do not currently store a resource association. Platform subscription billing, invoices, payment-provider events, and revenue reporting are not implemented; the Super Admin panel does not invent or estimate those records. Organization onboarding does not have a pending approval state, and administrative audit logging is not implemented. Platform activity therefore reports persisted organization and member registrations only.
+Utilization is shown as unavailable until capacity telemetry is integrated. Dashboard usage costs come from usage records; spending trends and spending comparisons use successful billing transactions. Those transaction amounts cannot be filtered by resource type because transactions do not currently store a resource association. Platform subscription billing, invoices, payment-provider events, and revenue reporting are not implemented; the Super Admin panel does not invent or estimate those records. Organization onboarding does not have a pending approval state. Platform activity therefore reports persisted organization and member registrations only; role and permission changes are recorded separately in `AdminAction`.
 
 ## Technology stack
 
@@ -111,6 +112,7 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Super Admin | `POST /super-admin/organizations`, `PATCH /super-admin/organizations/:organizationId` — create, rename, suspend, or activate organizations. |
 | Super Admin user management | `GET /super-admin/users/statistics`, `GET /super-admin/users` — database-backed user and pending-invitation statistics, search, organization/role/status filters, sorting, and pagination. |
 | Super Admin user management | `GET /super-admin/users/:userId`, `PATCH /super-admin/users/:userId/role`, `PATCH /super-admin/users/:userId/status` — safe user profile and organization details, role assignment, and account activation/deactivation. Self changes are rejected and account/role actions are recorded. |
+| Super Admin roles | `GET /super-admin/roles`, `PATCH /super-admin/roles/:role` — database-backed role counts and permission matrix; changes are limited to each role's built-in capabilities and audited. |
 | Notifications | `GET /notifications`, `PATCH /notifications/:notificationId/read` — list scoped notifications and mark one as read. |
 | Notifications | `POST /notifications` — create a platform notice as Super Admin or an organization notice as Organization Admin. |
 | Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name and optional India business/contact details. |

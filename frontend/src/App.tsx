@@ -3,7 +3,14 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { SuperAdminLayout } from './layouts/SuperAdminLayout'
-import { canAccessModule, organizationNavigation, roleHome, superAdminNavigation, type AppRole } from './navigation'
+import {
+  canAccessModule,
+  canAccessPlatformModule,
+  organizationNavigation,
+  roleHome,
+  superAdminNavigation,
+  type AppRole,
+} from './navigation'
 import { Login } from './pages/Login'
 import { ModuleLanding } from './pages/ModuleLanding'
 import { Register } from './pages/Register'
@@ -28,7 +35,7 @@ function PageLoading() {
 }
 
 function OrganizationRoutes() {
-  const { user, loading } = useAuth()
+  const { user, permissions, loading } = useAuth()
   if (loading) return <div className="app-loading"><span className="loader" />Loading your workspace</div>
   if (!user) return <Navigate to="/login" replace />
   if (user.role === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />
@@ -68,8 +75,11 @@ function OrganizationRoutes() {
       <Suspense fallback={<PageLoading />}>
         <Routes>
           {organizationNavigation.map((item) => {
-            const element = canAccessModule(user.role, item)
-              ? organizationPage(item.key, user.role)
+            const roleAllowed = canAccessModule(user.role, item)
+            const element = roleAllowed
+              ? canAccessModule(user.role, item, permissions)
+                ? organizationPage(item.key, user.role)
+                : <UnauthorizedAccess />
               : <Navigate to={roleHome(user.role)} replace />
             return item.key === 'overview'
               ? <Route key={item.key} index element={element} />
@@ -83,7 +93,7 @@ function OrganizationRoutes() {
 }
 
 function SuperAdminRoutes() {
-  const { user, loading } = useAuth()
+  const { user, permissions, loading } = useAuth()
   const location = useLocation()
   if (loading) return <div className="app-loading"><span className="loader" />Loading your platform</div>
   if (!user) return <Navigate to="/login" replace />
@@ -94,6 +104,10 @@ function SuperAdminRoutes() {
   }
 
   function superAdminPage(key: string) {
+    const navigationItem = superAdminNavigation.find((item) => item.key === key)
+    if (navigationItem && !canAccessPlatformModule(user.role, navigationItem, permissions)) {
+      return <UnauthorizedAccess />
+    }
     switch (key) {
       case 'dashboard':
         return <SuperAdminOverview />
