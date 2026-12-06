@@ -1,4 +1,9 @@
-import { defaultRolePermissions, permissionDefinitions, type PermissionKey } from '../constants/permissions.js'
+import {
+  defaultRolePermissions,
+  permissionDefinitions,
+  protectedSuperAdminPermissions,
+  type PermissionKey,
+} from '../constants/permissions.js'
 import type { UserRole } from '../models/User.js'
 import { RolePermission } from '../models/RolePermission.js'
 
@@ -12,8 +17,18 @@ export async function getRolePermissionConfiguration(role: UserRole): Promise<{
   if (!configuration) {
     return { permissions: [...defaultRolePermissions[role]], customized: false }
   }
+  const allowedPermissions = new Set(defaultRolePermissions[role])
+  const storedPermissions = new Set(
+    configuration.permissions.filter((permission): permission is PermissionKey =>
+      validPermissions.has(permission) && allowedPermissions.has(permission)),
+  )
+  if (role === 'SUPER_ADMIN') {
+    protectedSuperAdminPermissions.forEach((permission) => storedPermissions.add(permission))
+  }
   return {
-    permissions: configuration.permissions.filter((permission): permission is PermissionKey => validPermissions.has(permission)),
+    permissions: permissionDefinitions
+      .map(({ key }) => key)
+      .filter((permission) => storedPermissions.has(permission)),
     customized: true,
   }
 }
