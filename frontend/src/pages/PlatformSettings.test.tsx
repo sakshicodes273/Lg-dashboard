@@ -96,7 +96,7 @@ describe('Platform settings', () => {
     fireEvent.change(name, { target: { value: 'Temporary Name' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(name).toHaveValue('LedgerGuard')
+    expect((name as HTMLInputElement).value).toBe('LedgerGuard')
     expect(screen.getByRole('button', { name: /Save changes/ })).toHaveProperty('disabled', true)
     expect(mocks.apiRequest).toHaveBeenCalledTimes(1)
   })

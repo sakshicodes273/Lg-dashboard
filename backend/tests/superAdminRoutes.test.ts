@@ -442,6 +442,43 @@ describe('Super Admin API', () => {
       platformName: 'LedgerGuard Cloud',
       supportEmail: 'help@ledgerguard.test',
     })
+
+    const notifications = await request('/settings/notifications', {
+      method: 'PATCH',
+      body: JSON.stringify({ systemEnabled: false, billingEnabled: false }),
+    })
+    expect(notifications.status).toBe(200)
+    expect(await notifications.json()).toMatchObject({
+      settings: { notifications: { systemEnabled: false, billingEnabled: false, emailEnabled: false } },
+    })
+
+    const billing = await request('/settings/billing', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        defaultCurrency: 'USD',
+        taxEnabled: true,
+        taxRatePercent: 18,
+        invoicePrefix: 'LG-2026',
+        invoiceDueDays: 45,
+        billingCycle: 'quarterly',
+      }),
+    })
+    expect(billing.status).toBe(200)
+    expect(await billing.json()).toMatchObject({
+      settings: {
+        billing: {
+          defaultCurrency: 'USD',
+          taxEnabled: true,
+          taxRatePercent: 18,
+          invoicePrefix: 'LG-2026',
+          invoiceDueDays: 45,
+          billingCycle: 'quarterly',
+        },
+        metadata: { paymentConfigurationStatus: 'Not configured' },
+      },
+    })
+    const persisted = await request('/settings')
+    expect((await persisted.json()).settings.billing).toMatchObject({ defaultCurrency: 'USD', taxEnabled: true })
   })
 
   it('rejects unsafe security, unconfigured notification, billing, and unknown setting inputs', async () => {
