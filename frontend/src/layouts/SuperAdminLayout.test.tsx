@@ -30,6 +30,6 @@ describe('Super Admin sidebar', () => {
     expect(screen.getByRole('link', { name: 'Roles & Permissions' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Invoice Management' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'API Management' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Platform Settings' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Platform Settings' })).toBeTruthy()
   })
 })
