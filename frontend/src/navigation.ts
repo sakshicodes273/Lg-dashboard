@@ -142,7 +142,7 @@ const organizationSidebarPaths = new Set([
 ])
 
 export const superAdminSidebarNavigation = superAdminNavigation.filter(({ key }) =>
-  ['dashboard', 'organizations', 'users', 'roles'].includes(key))
+  ['dashboard', 'organizations', 'users', 'roles', 'settings'].includes(key))
 
 export const organizationSidebarNavigation = organizationNavigation.filter(({ path }) =>
   organizationSidebarPaths.has(path))

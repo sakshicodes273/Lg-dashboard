@@ -1,6 +1,6 @@
 import { model, Schema } from 'mongoose'
 
-export type AdminActionType = 'role_updated' | 'account_activated' | 'account_deactivated' | 'role_permissions_updated'
+export type AdminActionType = 'role_updated' | 'account_activated' | 'account_deactivated' | 'role_permissions_updated' | 'platform_settings_updated'
 
 export interface AdminActionRecord {
   actorUserId: string
@@ -12,6 +12,8 @@ export interface AdminActionRecord {
   newRole?: string
   previousPermissions?: string[]
   newPermissions?: string[]
+  affectedSettingsCategory?: 'general' | 'security' | 'notifications' | 'billing' | 'system'
+  changedSettingsFields?: string[]
   createdAt?: Date
 }
 
@@ -26,6 +28,8 @@ const adminActionSchema = new Schema<AdminActionRecord>(
     newRole: { type: String },
     previousPermissions: [{ type: String }],
     newPermissions: [{ type: String }],
+    affectedSettingsCategory: { type: String, enum: ['general', 'security', 'notifications', 'billing', 'system'] },
+    changedSettingsFields: [{ type: String }],
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 )

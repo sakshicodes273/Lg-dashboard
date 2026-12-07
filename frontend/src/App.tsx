@@ -27,6 +27,7 @@ const HelpCenter = lazy(() => import('./pages/HelpCenter').then(({ HelpCenter: p
 const OrganizationTeam = lazy(() => import('./pages/OrganizationTeam').then(({ OrganizationTeam: page }) => ({ default: page })))
 const UserManagement = lazy(() => import('./pages/UserManagement').then(({ UserManagement: page }) => ({ default: page })))
 const RoleManagement = lazy(() => import('./pages/RoleManagement').then(({ RoleManagement: page }) => ({ default: page })))
+const PlatformSettings = lazy(() => import('./pages/PlatformSettings').then(({ PlatformSettings: page }) => ({ default: page })))
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
 const UnauthorizedAccess = lazy(() => import('./pages/UnauthorizedAccess').then(({ UnauthorizedAccess: page }) => ({ default: page })))
 
@@ -118,6 +119,8 @@ function SuperAdminRoutes() {
         return <UserManagement />
       case 'roles':
         return <RoleManagement />
+      case 'settings':
+        return <PlatformSettings />
       case 'notifications':
         return <Notifications />
       default: {

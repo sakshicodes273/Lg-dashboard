@@ -56,6 +56,10 @@ vi.mock('./pages/RoleManagement', () => ({
   RoleManagement: () => <div>Role management stub</div>,
 }))
 
+vi.mock('./pages/PlatformSettings', () => ({
+  PlatformSettings: () => <div>Platform settings stub</div>,
+}))
+
 vi.mock('./pages/Notifications', () => ({
   Notifications: () => <div>Notifications page stub</div>,
 }))
@@ -206,6 +210,13 @@ describe('role-based panel routing', () => {
 
     renderRoutes('/super-admin/roles')
     expect(await screen.findByText('Role management stub')).toBeTruthy()
+  })
+
+  it('routes Super Admin users to platform settings', async () => {
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    renderRoutes('/super-admin/settings')
+
+    expect(await screen.findByText('Platform settings stub')).toBeTruthy()
   })
 
   it('shows an explicit unauthorized page when an organization role opens role management', async () => {

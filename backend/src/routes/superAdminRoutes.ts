@@ -15,6 +15,7 @@ import {
   userDetails,
   userStatistics,
 } from '../controllers/userManagementController.js'
+import { getPlatformSettings, updatePlatformSettings } from '../controllers/platformSettingsController.js'
 
 const superAdminRoutes = Router()
 
@@ -31,5 +32,7 @@ superAdminRoutes.post('/organizations', createOrganization)
 superAdminRoutes.patch('/organizations/:organizationId', updateOrganization)
 superAdminRoutes.get('/roles', listRolePermissions)
 superAdminRoutes.patch('/roles/:role', updateRolePermissions)
+superAdminRoutes.get('/settings', getPlatformSettings)
+superAdminRoutes.patch('/settings/:category', updatePlatformSettings)
 
 export default superAdminRoutes

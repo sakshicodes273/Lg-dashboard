@@ -20,7 +20,10 @@ const mocks = vi.hoisted(() => {
   const rolePermissionFind = vi.fn()
   const rolePermissionUpdate = vi.fn()
   const createAdminAction = vi.fn()
+  const platformSettingsFind = vi.fn()
+  const platformSettingsUpdate = vi.fn()
   let savedRoleConfiguration: Record<string, unknown> | null = null
+  let savedPlatformSettings: Record<string, unknown> | null = null
   const setRole = (value: string) => { role = value }
 
   user.mockImplementation(() => ({
@@ -65,6 +68,28 @@ const mocks = vi.hoisted(() => {
     return {
       select: () => ({ lean: () => ({ exec: async () => savedRoleConfiguration }) }),
     }
+  })
+  platformSettingsFind.mockImplementation(() => ({
+    lean: () => ({ exec: async () => savedPlatformSettings }),
+  }))
+  platformSettingsUpdate.mockImplementation((_filter: unknown, update: { $set: Record<string, unknown> }) => {
+    const next = savedPlatformSettings ? structuredClone(savedPlatformSettings) : { key: 'platform' }
+    for (const [path, value] of Object.entries(update.$set)) {
+      if (!path.includes('.')) {
+        next[path] = value
+        continue
+      }
+      const [category, field] = path.split('.')
+      if (category && field) {
+        const categorySettings = typeof next[category] === 'object' && next[category] !== null
+          ? next[category] as Record<string, unknown>
+          : {}
+        next[category] = { ...categorySettings, [field]: value }
+      }
+    }
+    next.updatedAt = new Date('2026-12-01T00:00:00Z')
+    savedPlatformSettings = next
+    return { lean: () => ({ exec: async () => savedPlatformSettings }) }
   })
   createAdminAction.mockImplementation(async (action: Record<string, unknown>) => action)
   userFind.mockImplementation(() => {
@@ -114,6 +139,10 @@ const mocks = vi.hoisted(() => {
     setRole,
     resetRoleConfiguration: () => { savedRoleConfiguration = null },
     getRoleConfiguration: () => savedRoleConfiguration,
+    platformSettingsFind,
+    platformSettingsUpdate,
+    resetPlatformSettings: () => { savedPlatformSettings = null },
+    getPlatformSettings: () => savedPlatformSettings,
   }
 })
 
@@ -148,6 +177,13 @@ vi.mock('../src/models/RolePermission.js', () => ({
     findOneAndUpdate: mocks.rolePermissionUpdate,
   },
 }))
+vi.mock('../src/models/PlatformSettings.js', () => ({
+  PlatformSettings: {
+    findOne: mocks.platformSettingsFind,
+    findOneAndUpdate: mocks.platformSettingsUpdate,
+  },
+  platformSettingsKey: 'platform',
+}))
 vi.mock('../src/models/AdminAction.js', () => ({
   AdminAction: { create: mocks.createAdminAction },
 }))
@@ -179,9 +215,12 @@ describe('Super Admin API', () => {
     vi.stubEnv('JWT_SECRET', secret)
     mocks.setRole('SUPER_ADMIN')
     mocks.resetRoleConfiguration()
+    mocks.resetPlatformSettings()
     mocks.rolePermissionFind.mockClear()
     mocks.rolePermissionUpdate.mockClear()
     mocks.createAdminAction.mockClear()
+    mocks.platformSettingsFind.mockClear()
+    mocks.platformSettingsUpdate.mockClear()
     token = jwt.sign({ userId: 'platform-user' }, secret, { expiresIn: '1h' })
     server = app.listen(0)
     await new Promise<void>((resolve) => server.once('listening', resolve))
@@ -359,5 +398,83 @@ describe('Super Admin API', () => {
       action: 'role_permissions_updated',
       affectedRole: 'VIEWER',
     }))
+  })
+
+  it('loads defaults and persists validated platform settings with a sanitized audit record', async () => {
+    const initial = await request('/settings')
+    expect(initial.status).toBe(200)
+    expect(await initial.json()).toMatchObject({
+      settings: {
+        general: { platformName: 'LedgerGuard', timeZone: 'Asia/Kolkata' },
+        security: { passwordMinLength: 10, sessionTimeoutMinutes: 10080, mfaRequired: false },
+        notifications: { emailEnabled: false },
+        billing: { defaultCurrency: 'INR' },
+        system: { defaultPaginationSize: 20 },
+      },
+    })
+
+    const updated = await request('/settings/general', {
+      method: 'PATCH',
+      body: JSON.stringify({ platformName: 'LedgerGuard Cloud', supportEmail: 'help@ledgerguard.test' }),
+    })
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({
+      settings: { general: { platformName: 'LedgerGuard Cloud', supportEmail: 'help@ledgerguard.test' } },
+    })
+    expect(mocks.platformSettingsUpdate).toHaveBeenCalledWith(
+      { key: 'platform' },
+      { $set: expect.objectContaining({
+        updatedBy: 'platform-user',
+        'general.platformName': 'LedgerGuard Cloud',
+        'general.supportEmail': 'help@ledgerguard.test',
+      }) },
+      expect.objectContaining({ upsert: true, runValidators: true }),
+    )
+    expect(mocks.createAdminAction).toHaveBeenCalledWith({
+      actorUserId: 'platform-user',
+      action: 'platform_settings_updated',
+      affectedSettingsCategory: 'general',
+      changedSettingsFields: ['general.platformName', 'general.supportEmail'],
+    })
+
+    const refreshed = await request('/settings')
+    expect((await refreshed.json()).settings.general).toMatchObject({
+      platformName: 'LedgerGuard Cloud',
+      supportEmail: 'help@ledgerguard.test',
+    })
+  })
+
+  it('rejects unsafe security, unconfigured notification, billing, and unknown setting inputs', async () => {
+    const weakPasswordPolicy = await request('/settings/security', {
+      method: 'PATCH',
+      body: JSON.stringify({ passwordMinLength: 8 }),
+    })
+    expect(weakPasswordPolicy.status).toBe(400)
+
+    const unavailableMfa = await request('/settings/security', {
+      method: 'PATCH',
+      body: JSON.stringify({ mfaRequired: true }),
+    })
+    expect(unavailableMfa.status).toBe(400)
+
+    const unavailableEmail = await request('/settings/notifications', {
+      method: 'PATCH',
+      body: JSON.stringify({ emailEnabled: true }),
+    })
+    expect(unavailableEmail.status).toBe(400)
+
+    const invalidTax = await request('/settings/billing', {
+      method: 'PATCH',
+      body: JSON.stringify({ taxEnabled: true, taxRatePercent: 0 }),
+    })
+    expect(invalidTax.status).toBe(400)
+
+    const secretField = await request('/settings/billing', {
+      method: 'PATCH',
+      body: JSON.stringify({ paymentSecret: 'must-not-be-saved' }),
+    })
+    expect(secretField.status).toBe(400)
+    expect(mocks.platformSettingsUpdate).not.toHaveBeenCalled()
+    expect(JSON.stringify(mocks.getPlatformSettings())).not.toContain('must-not-be-saved')
   })
 })
