@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   organizationCreate: vi.fn(),
   organizationFindOne: vi.fn(),
   organizationDeleteOne: vi.fn(),
+  recordAuditEvent: vi.fn(),
 }))
 
 vi.mock('../src/models/User.js', () => ({
@@ -36,6 +37,9 @@ vi.mock('../src/models/RolePermission.js', () => ({
   RolePermission: {
     findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
   },
+}))
+vi.mock('../src/services/auditLogService.js', () => ({
+  recordAuditEvent: mocks.recordAuditEvent,
 }))
 
 import { login, register } from '../src/controllers/authController.js'
@@ -69,6 +73,7 @@ describe('authentication controllers', () => {
       )),
     }))
     mocks.organizationDeleteOne.mockReset().mockResolvedValue({ deletedCount: 1 })
+    mocks.recordAuditEvent.mockReset().mockResolvedValue(undefined)
   })
 
   afterEach(() => {
@@ -118,6 +123,13 @@ describe('authentication controllers', () => {
       organization: { name: 'Example Organization' },
       permissions: [...defaultRolePermissions.ORG_ADMIN],
     })
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      actorUserId: 'user-1',
+      actorRole: 'ORG_ADMIN',
+      organizationId,
+      action: 'login_succeeded',
+      module: 'authentication',
+    }))
   })
 
   it('rejects incorrect credentials without issuing a session', async () => {
@@ -142,6 +154,12 @@ describe('authentication controllers', () => {
     expect(res.status).toHaveBeenCalledWith(401)
     expect(res.json).toHaveBeenCalledWith({ message: 'Email or password is incorrect' })
     expect(res.cookie).not.toHaveBeenCalled()
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'login_failed',
+      status: 'failure',
+      metadata: { reason: 'credentials_or_access' },
+    }))
+    expect(mocks.recordAuditEvent.mock.calls[0][0]).not.toHaveProperty('organizationId')
   })
 
   it('authenticates a Super Admin without organization membership', async () => {

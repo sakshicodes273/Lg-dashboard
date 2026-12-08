@@ -19,6 +19,7 @@ LedgerGuard is a dynamic, multi-tenant billing and usage analytics application. 
 - Paginated billing ledger with date/status filters and transaction details.
 - Tenant-scoped resource catalog with create, edit, status, search, filter, and delete workflows.
 - Database-backed role permissions with a Super Admin matrix, bounded grant updates, tenant-aware API checks, and permission-change audit history.
+- Read-only administrative and security audit logs with tenant-scoped Organization Admin access, filtering, real database summaries, and activity details.
 - Idempotent billing transaction creation backed by Redis locks and MongoDB transactions.
 - Explicit loading, empty, and error states for dashboard and ledger views.
 
@@ -118,6 +119,7 @@ All API paths are prefixed with `/api`. Protected routes require the LedgerGuard
 | Organization settings | `GET /organization/settings`, `PATCH /organization/settings` — view the authenticated organization profile; only Organization Admins can update its name and optional India business/contact details. |
 | Workspace team | `GET /organization/team` — searchable/paginated members for the authenticated organization; `PATCH` and `DELETE /organization/team/:userId` plus `PATCH /organization/team/:userId/status` are Organization-Admin-only and tenant-scoped. |
 | Workspace invitations | `GET`/`POST /organization/team/invitations`, `DELETE /organization/team/invitations/:invitationId` — manage organization-scoped invitations. `POST /organization/team/invitations/accept` accepts a one-time token without requiring a session. |
+| Audit logs | `GET /audit-logs` — Super Admin platform view or Organization Admin tenant-scoped view; supports search, action/module/status/date filters, pagination, and activity summary counts. |
 
 Analytics and billing endpoints derive the organization from the authenticated user's current database membership. Date filters are inclusive calendar dates in `YYYY-MM-DD` form. Invalid query values return a client error; protected endpoints return an authentication error when no valid session is provided.
 

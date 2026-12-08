@@ -7,6 +7,7 @@ import { Organization } from '../models/Organization.js'
 import { normalizeUserRole, User, type StoredUserRole } from '../models/User.js'
 import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
 import { getRolePermissions } from '../services/permissionService.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const sessionCookie = 'ledgerguard_session'
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000
@@ -130,26 +131,61 @@ export async function login(req: Request, res: Response): Promise<void> {
   const secret = getJwtSecret()
   const user = await User.findOne({ email }).select('+password')
   if (!user || !(await bcrypt.compare(password, user.password))) {
+    await recordAuditEvent({
+      actorRole: 'UNKNOWN',
+      action: 'login_failed',
+      module: 'authentication',
+      status: 'failure',
+      metadata: { reason: 'credentials_or_access' },
+    })
     res.status(401).json({ message: 'Email or password is incorrect' })
     return
   }
   if (user.isActive === false) {
+    await recordAuditEvent({
+      actorRole: 'UNKNOWN',
+      action: 'login_failed',
+      module: 'authentication',
+      status: 'failure',
+      metadata: { reason: 'credentials_or_access' },
+    })
     res.status(401).json({ message: 'Email or password is incorrect' })
     return
   }
 
   const role = normalizeUserRole(user.role)
   if (!role) {
+    await recordAuditEvent({
+      actorRole: 'UNKNOWN',
+      action: 'login_failed',
+      module: 'authentication',
+      status: 'failure',
+      metadata: { reason: 'credentials_or_access' },
+    })
     res.status(401).json({ message: 'Email or password is incorrect' })
     return
   }
   if (role !== 'SUPER_ADMIN') {
     if (!user.organizationId || !organizationIdPattern.test(user.organizationId)) {
+      await recordAuditEvent({
+        actorRole: 'UNKNOWN',
+        action: 'login_failed',
+        module: 'authentication',
+        status: 'failure',
+        metadata: { reason: 'credentials_or_access' },
+      })
       res.status(403).json({ message: 'Organization access is unavailable' })
       return
     }
     const organization = await Organization.findOne({ organizationId: user.organizationId }).select('status')
     if (!organization || organization.status === 'suspended') {
+      await recordAuditEvent({
+        actorRole: 'UNKNOWN',
+        action: 'login_failed',
+        module: 'authentication',
+        status: 'failure',
+        metadata: { reason: 'credentials_or_access' },
+      })
       res.status(403).json({ message: 'Organization access is unavailable' })
       return
     }
@@ -160,14 +196,22 @@ export async function login(req: Request, res: Response): Promise<void> {
     secret,
     { algorithm: 'HS256', expiresIn: '7d' },
   )
-  setSessionCookie(res, token)
   const organization = user.organizationId
     ? await Organization.findOne({ organizationId: user.organizationId }).select('name -_id')
     : null
+  const permissions = await getRolePermissions(role)
+  await recordAuditEvent({
+    actorUserId: String(user._id),
+    actorRole: role,
+    organizationId: user.organizationId,
+    action: 'login_succeeded',
+    module: 'authentication',
+  })
+  setSessionCookie(res, token)
   res.json({
     user: publicUser(user),
     organization: organization ? { name: organization.name } : null,
-    permissions: await getRolePermissions(role),
+    permissions,
   })
 }
 

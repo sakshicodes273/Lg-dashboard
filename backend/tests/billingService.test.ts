@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
   const pendingWrites = new Map<string, Record<string, unknown>>()
   const findUserById = vi.fn()
   const findOrganization = vi.fn()
+  const recordAuditEvent = vi.fn()
   let userRole = 'ORG_ADMIN'
   const transactionKey = (organizationId: string, idempotencyKey: string) =>
     `${organizationId}:${idempotencyKey}`
@@ -105,6 +106,7 @@ const mocks = vi.hoisted(() => {
     heldLocks,
     findUserById,
     findOrganization,
+    recordAuditEvent,
     setUserRole: (role: string) => { userRole = role },
     getUserRole: () => userRole,
     billingModel,
@@ -149,6 +151,9 @@ vi.mock('../src/models/RolePermission.js', () => ({
     findOne: () => ({ select: () => ({ lean: () => ({ exec: async () => null }) }) }),
   },
 }))
+vi.mock('../src/services/auditLogService.js', () => ({
+  recordAuditEvent: mocks.recordAuditEvent,
+}))
 
 import app from '../src/app.js'
 import { createBillingTransaction } from '../src/services/billingService.js'
@@ -175,6 +180,7 @@ describe('createBillingTransaction', () => {
     mocks.findOrganization.mockReturnValue({
       select: () => ({ lean: () => ({ exec: async () => ({ status: 'active' }) }) }),
     })
+    mocks.recordAuditEvent.mockReset().mockResolvedValue(undefined)
     mocks.transactions.clear()
     mocks.heldLocks.clear()
     mocks.billingModel.init.mockClear()
@@ -366,6 +372,15 @@ describe('createBillingTransaction', () => {
       expect(replayResponse.status).toBe(200)
       expect(replay.replayed).toBe(true)
       expect(replay.transaction.transactionId).toBe(payload.transaction.transactionId)
+      expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(1)
+      expect(mocks.recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+        actorUserId: 'user-1',
+        actorRole: 'ORG_ADMIN',
+        organizationId: routeOrganizationId,
+        action: 'billing_transaction_created',
+        module: 'billing',
+        resourceId: payload.transaction.transactionId,
+      }))
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => error ? reject(error) : resolve())

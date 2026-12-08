@@ -1,6 +1,5 @@
 import type { Response } from 'express'
 import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
-import { AdminAction } from '../models/AdminAction.js'
 import {
   PlatformSettings,
   platformSettingsKey,
@@ -11,6 +10,7 @@ import {
   type SecurityPlatformSettings,
   type SystemPlatformSettings,
 } from '../models/PlatformSettings.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const categories = ['general', 'security', 'notifications', 'billing', 'system'] as const
 type SettingsCategory = typeof categories[number]
@@ -288,10 +288,12 @@ export async function updatePlatformSettings(req: AuthenticatedRequest, res: Res
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).lean().exec()
 
-    await AdminAction.create({
+    await recordAuditEvent({
       actorUserId: req.auth?.userId,
+      actorRole: req.auth?.role,
       action: 'platform_settings_updated',
-      affectedSettingsCategory: category,
+      module: 'platform_settings',
+      affectedSettingsCategory: category as SettingsCategory,
       changedSettingsFields: fields.map((field) => `${category}.${field}`),
     })
     res.json({ settings: settingsResponse(record) })

@@ -4,9 +4,9 @@ import type { Response } from 'express'
 import { Types } from 'mongoose'
 import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
 import { Organization } from '../models/Organization.js'
-import { AdminAction } from '../models/AdminAction.js'
 import { OrganizationInvitation, type OrganizationInvitationRole } from '../models/OrganizationInvitation.js'
 import { normalizeUserRole, User } from '../models/User.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const organizationRoles: OrganizationInvitationRole[] = ['ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER']
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -141,12 +141,15 @@ export async function updateTeamMemberRole(req: AuthenticatedRequest, res: Respo
     res.status(404).json({ message: 'Member was not found in this organization' })
     return
   }
-  await AdminAction.create({
+  await recordAuditEvent({
     actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
     targetUserId: String(member._id),
     organizationId,
     action: 'role_updated',
-    previousRole: currentRole,
+    module: 'users',
+    resourceId: String(member._id),
+    previousRole: currentRole ?? 'UNKNOWN',
     newRole: body.role,
   })
   res.json({
@@ -208,11 +211,14 @@ export async function updateTeamMemberStatus(req: AuthenticatedRequest, res: Res
     res.status(404).json({ message: 'Member was not found in this organization' })
     return
   }
-  await AdminAction.create({
+  await recordAuditEvent({
     actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
     targetUserId: String(member._id),
     organizationId,
     action: body.isActive ? 'account_activated' : 'account_deactivated',
+    module: 'users',
+    resourceId: String(member._id),
   })
   res.json({
     member: {
@@ -265,6 +271,16 @@ export async function removeTeamMember(req: AuthenticatedRequest, res: Response)
     res.status(404).json({ message: 'Member was not found in this organization' })
     return
   }
+  await recordAuditEvent({
+    actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
+    targetUserId: String(removed._id),
+    organizationId,
+    action: 'user_removed',
+    module: 'users',
+    resourceId: String(removed._id),
+    metadata: { previousRole: normalizeUserRole(removed.role) ?? 'UNKNOWN' },
+  })
   res.status(204).end()
 }
 
@@ -337,6 +353,15 @@ export async function createOrganizationInvitation(req: AuthenticatedRequest, re
     status: 'pending',
     expiresAt: new Date(now.getTime() + invitationDurationMs),
   })
+  await recordAuditEvent({
+    actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
+    organizationId,
+    action: 'user_invited',
+    module: 'users',
+    resourceId: String(invitation._id),
+    metadata: { role, status: 'pending' },
+  })
   res.status(201).json({
     invitation: {
       id: String(invitation._id),
@@ -370,6 +395,14 @@ export async function revokeOrganizationInvitation(req: AuthenticatedRequest, re
     res.status(404).json({ message: 'Pending invitation was not found in this organization' })
     return
   }
+  await recordAuditEvent({
+    actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
+    organizationId,
+    action: 'invitation_revoked',
+    module: 'users',
+    resourceId: String(invitation._id),
+  })
   res.status(204).end()
 }
 
@@ -428,14 +461,16 @@ export async function acceptOrganizationInvitation(req: AuthenticatedRequest, re
     return
   }
 
+  let createdUserId: string
   try {
-    await User.create({
+    const user = await User.create({
       name,
       email: invitation.email,
       password: await bcrypt.hash(password, 12),
       organizationId: invitation.organizationId,
       role: invitation.role,
     })
+    createdUserId = String(user._id)
   } catch (error) {
     await OrganizationInvitation.updateOne(
       { _id: invitation._id, status: 'accepted', acceptedAt: now },
@@ -448,6 +483,16 @@ export async function acceptOrganizationInvitation(req: AuthenticatedRequest, re
     throw error
   }
 
+  await recordAuditEvent({
+    actorUserId: createdUserId,
+    actorRole: invitation.role,
+    targetUserId: createdUserId,
+    organizationId: invitation.organizationId,
+    action: 'user_created',
+    module: 'users',
+    resourceId: createdUserId,
+    metadata: { role: invitation.role, source: 'invitation' },
+  })
   res.status(201).json({ message: 'Invitation accepted. You can now sign in.' })
 }
 

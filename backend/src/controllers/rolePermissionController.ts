@@ -7,10 +7,10 @@ import {
   roleDescriptions,
   type PermissionKey,
 } from '../constants/permissions.js'
-import { AdminAction } from '../models/AdminAction.js'
 import { RolePermission } from '../models/RolePermission.js'
 import { userRoles, User, type UserRole } from '../models/User.js'
 import { getRolePermissionConfiguration } from '../services/permissionService.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 function isPermissionKey(value: unknown): value is PermissionKey {
   return typeof value === 'string' && permissionDefinitions.some(({ key }) => key === value)
@@ -84,9 +84,11 @@ export async function updateRolePermissions(req: AuthenticatedRequest, res: Resp
   ).select('role permissions updatedAt').lean().exec()
   if (!configuration) throw new Error('Role permissions could not be saved')
 
-  await AdminAction.create({
+  await recordAuditEvent({
     actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
     action: 'role_permissions_updated',
+    module: 'roles_permissions',
     affectedRole: role,
     previousPermissions: previous.permissions,
     newPermissions: requestedPermissions,

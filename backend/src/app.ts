@@ -12,6 +12,7 @@ import superAdminRoutes from './routes/superAdminRoutes.js'
 import notificationRoutes from './routes/notificationRoutes.js'
 import organizationSettingsRoutes from './routes/organizationSettingsRoutes.js'
 import organizationTeamRoutes from './routes/organizationTeamRoutes.js'
+import auditLogRoutes from './routes/auditLogRoutes.js'
 import { checkRedisHealth } from './services/redisService.js'
 
 const app = express()
@@ -46,6 +47,7 @@ app.use('/api/super-admin', superAdminRoutes)
 app.use('/api/notifications', notificationRoutes)
 app.use('/api/organization/settings', organizationSettingsRoutes)
 app.use('/api/organization/team', organizationTeamRoutes)
+app.use('/api/audit-logs', auditLogRoutes)
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (

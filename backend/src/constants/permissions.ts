@@ -126,5 +126,6 @@ export function permissionForRequest(
     if (action === 'PATCH' || action === 'PUT') return 'user-management:UPDATE'
     if (action === 'DELETE') return 'user-management:DELETE'
   }
+  if (route.startsWith('/api/audit-logs') && action === 'GET') return 'user-management:VIEW'
   return undefined
 }

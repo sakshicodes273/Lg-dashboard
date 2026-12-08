@@ -52,6 +52,7 @@ const organizationPermissionByItem: Record<string, string> = {
   'resource-management': 'resource-management:VIEW',
   'usage-analytics': 'usage-analytics:VIEW',
   'billing-ledger': 'billing-ledger:VIEW',
+  activity: 'user-management:VIEW',
 }
 
 const platformPermissionByItem: Record<string, string> = {
@@ -124,7 +125,7 @@ export const organizationNavigation: readonly NavigationItem[] = [
   { key: 'api-keys', label: 'API Keys', path: '/organization/api-keys', section: 'DEVELOPER TOOLS', icon: KeyRound, roles: resourceRoles },
   { key: 'integrations', label: 'Integrations', path: '/organization/integrations', section: 'DEVELOPER TOOLS', icon: Plug, roles: resourceRoles },
   { key: 'notifications', label: 'Notifications', path: '/organization/notifications', section: 'ACCOUNT & SUPPORT', icon: Bell, roles: allOrganizationRoles },
-  { key: 'activity', label: 'Activity History', path: '/organization/activity', section: 'ACCOUNT & SUPPORT', icon: FileClock, roles: allOrganizationRoles },
+  { key: 'activity', label: 'Activity History', path: '/organization/activity', section: 'ACCOUNT & SUPPORT', icon: FileClock, roles: ['ORG_ADMIN'] },
   { key: 'support', label: 'Support Center', path: '/organization/help', section: 'ACCOUNT & SUPPORT', icon: CircleHelp, roles: allOrganizationRoles },
   { key: 'settings', label: 'Organization Settings', path: '/organization/organization-settings', section: 'ACCOUNT & SUPPORT', icon: Settings, roles: ['ORG_ADMIN'] },
   { key: 'profile', label: 'My Profile', path: '/organization/profile', section: 'ACCOUNT & SUPPORT', icon: Users, roles: allOrganizationRoles },
@@ -139,10 +140,11 @@ const organizationSidebarPaths = new Set([
   '/organization/billing',
   '/organization/notifications',
   '/organization/help',
+  '/organization/activity',
 ])
 
 export const superAdminSidebarNavigation = superAdminNavigation.filter(({ key }) =>
-  ['dashboard', 'organizations', 'users', 'roles', 'settings'].includes(key))
+  ['dashboard', 'organizations', 'users', 'roles', 'audit', 'settings'].includes(key))
 
 export const organizationSidebarNavigation = organizationNavigation.filter(({ path }) =>
   organizationSidebarPaths.has(path))

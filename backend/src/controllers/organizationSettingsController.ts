@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import type { TenantRequest } from '../middleware/tenantMiddleware.js'
 import { indiaStatesAndUnionTerritories } from '../constants/indiaStates.js'
 import { Organization } from '../models/Organization.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const optionalProfileFieldLimits = {
   legalName: 120,
@@ -142,5 +143,14 @@ export async function updateOrganizationSettings(req: TenantRequest, res: Respon
     res.status(404).json({ message: 'Organization was not found' })
     return
   }
+  await recordAuditEvent({
+    actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
+    organizationId,
+    action: 'organization_updated',
+    module: 'organization_settings',
+    resourceId: organizationId,
+    metadata: { changedFields: Object.keys(input) },
+  })
   res.json({ organization: organizationProfile(organization) })
 }

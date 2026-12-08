@@ -432,9 +432,13 @@ describe('Super Admin API', () => {
     )
     expect(mocks.createAdminAction).toHaveBeenCalledWith({
       actorUserId: 'platform-user',
+      actorRole: 'SUPER_ADMIN',
       action: 'platform_settings_updated',
+      module: 'platform_settings',
+      status: 'success',
       affectedSettingsCategory: 'general',
       changedSettingsFields: ['general.platformName', 'general.supportEmail'],
+      metadata: {},
     })
 
     const refreshed = await request('/settings')

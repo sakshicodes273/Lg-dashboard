@@ -27,10 +27,12 @@ const mocks = vi.hoisted(() => {
       }),
     }),
   }))
+  const recordAuditEvent = vi.fn()
   return {
     findUserById,
     findOrganization,
     updateOrganization,
+    recordAuditEvent,
     setRole: (nextRole: string) => { role = nextRole },
   }
 })
@@ -50,6 +52,9 @@ vi.mock('../src/models/Organization.js', () => ({
     findOneAndUpdate: mocks.updateOrganization,
   },
 }))
+vi.mock('../src/services/auditLogService.js', () => ({
+  recordAuditEvent: mocks.recordAuditEvent,
+}))
 
 import app from '../src/app.js'
 
@@ -66,6 +71,7 @@ describe('organization settings routes', () => {
     mocks.setRole('ORG_ADMIN')
     mocks.findOrganization.mockClear()
     mocks.updateOrganization.mockClear()
+    mocks.recordAuditEvent.mockReset().mockResolvedValue(undefined)
     token = jwt.sign({
       userId: 'user-1',
       organizationId: '00000000-0000-4000-8000-000000000099',
@@ -117,6 +123,14 @@ describe('organization settings routes', () => {
       { $set: { name: 'Updated Acme' } },
       { new: true, runValidators: true },
     )
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      actorUserId: 'user-1',
+      actorRole: 'ORG_ADMIN',
+      organizationId,
+      action: 'organization_updated',
+      module: 'organization_settings',
+      metadata: { changedFields: ['name'] },
+    }))
 
     mocks.setRole('VIEWER')
     const denied = await request({ method: 'PATCH', body: JSON.stringify({ name: 'Blocked' }) })
@@ -166,6 +180,11 @@ describe('organization settings routes', () => {
       },
       { new: true, runValidators: true },
     )
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: { changedFields: expect.arrayContaining(['gstin', 'pan', 'contactPhone']) },
+    }))
+    expect(JSON.stringify(mocks.recordAuditEvent.mock.calls[0][0])).not.toContain('ABCDE1234F')
+    expect(JSON.stringify(mocks.recordAuditEvent.mock.calls[0][0])).not.toContain('29ABCDE1234F1Z5')
   })
 
   it.each([

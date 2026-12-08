@@ -8,6 +8,7 @@ import {
   InvalidBillingRequestError,
   listBillingTransactions,
 } from '../services/billingService.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const transactionStatuses: BillingTransactionStatus[] = ['pending', 'successful', 'failed']
 const allowedListParameters = new Set(['status', 'page', 'limit', 'startDate', 'endDate'])
@@ -140,6 +141,17 @@ export async function createTransaction(req: TenantRequest, res: Response): Prom
       currency,
       description,
     })
+    if (!result.replayed) {
+      await recordAuditEvent({
+        actorUserId: req.auth?.userId,
+        actorRole: req.auth?.role,
+        organizationId: req.auth.organizationId,
+        action: 'billing_transaction_created',
+        module: 'billing',
+        resourceId: result.transaction.transactionId,
+        metadata: { status: result.transaction.status },
+      })
+    }
     res.status(result.replayed ? 200 : 201).json({
       transaction: result.transaction,
       replayed: result.replayed,

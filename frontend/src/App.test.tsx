@@ -60,6 +60,10 @@ vi.mock('./pages/PlatformSettings', () => ({
   PlatformSettings: () => <div>Platform settings stub</div>,
 }))
 
+vi.mock('./pages/AuditLogs', () => ({
+  AuditLogs: ({ scope }: { scope: string }) => <div>{scope === 'platform' ? 'Platform audit logs stub' : 'Organization activity history stub'}</div>,
+}))
+
 vi.mock('./pages/Notifications', () => ({
   Notifications: () => <div>Notifications page stub</div>,
 }))
@@ -217,6 +221,22 @@ describe('role-based panel routing', () => {
     renderRoutes('/super-admin/settings')
 
     expect(await screen.findByText('Platform settings stub')).toBeTruthy()
+  })
+
+  it('routes audit activity to each authorized admin panel', async () => {
+    mocks.setUser({ role: 'SUPER_ADMIN' })
+    const platform = renderRoutes('/super-admin/audit-logs')
+    expect(await screen.findByText('Platform audit logs stub')).toBeTruthy()
+    platform.unmount()
+
+    mocks.setUser({ role: 'ORG_ADMIN' })
+    const organization = renderRoutes('/organization/activity')
+    expect(await screen.findByText('Organization activity history stub')).toBeTruthy()
+    organization.unmount()
+
+    mocks.setUser({ role: 'BILLING_MANAGER' })
+    renderRoutes('/organization/activity')
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/organization'))
   })
 
   it('shows an explicit unauthorized page when an organization role opens role management', async () => {

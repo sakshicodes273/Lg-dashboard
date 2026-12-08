@@ -5,6 +5,7 @@ import { AdminAction } from '../models/AdminAction.js'
 import { Organization } from '../models/Organization.js'
 import { OrganizationInvitation } from '../models/OrganizationInvitation.js'
 import { normalizeUserRole, userRoles, User, type UserRole } from '../models/User.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const organizationIdPattern = /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i
 const organizationAdminRoles = ['ORG_ADMIN', 'owner', 'admin']
@@ -257,11 +258,14 @@ export async function updateUserRole(req: AuthenticatedRequest, res: Response): 
     res.status(404).json({ message: 'User was not found' })
     return
   }
-  await AdminAction.create({
+  await recordAuditEvent({
     actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
     targetUserId: String(user._id),
     organizationId: user.organizationId,
     action: 'role_updated',
+    module: 'users',
+    resourceId: String(user._id),
     previousRole,
     newRole: nextRole,
   })
@@ -308,11 +312,14 @@ export async function updateUserStatus(req: AuthenticatedRequest, res: Response)
     res.status(404).json({ message: 'User was not found' })
     return
   }
-  await AdminAction.create({
+  await recordAuditEvent({
     actorUserId: req.auth?.userId,
+    actorRole: req.auth?.role,
     targetUserId: String(user._id),
     organizationId: user.organizationId,
     action: body.isActive ? 'account_activated' : 'account_deactivated',
+    module: 'users',
+    resourceId: String(user._id),
   })
   res.json({ user: safeUser(user) })
 }

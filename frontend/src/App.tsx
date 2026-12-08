@@ -28,6 +28,7 @@ const OrganizationTeam = lazy(() => import('./pages/OrganizationTeam').then(({ O
 const UserManagement = lazy(() => import('./pages/UserManagement').then(({ UserManagement: page }) => ({ default: page })))
 const RoleManagement = lazy(() => import('./pages/RoleManagement').then(({ RoleManagement: page }) => ({ default: page })))
 const PlatformSettings = lazy(() => import('./pages/PlatformSettings').then(({ PlatformSettings: page }) => ({ default: page })))
+const AuditLogs = lazy(() => import('./pages/AuditLogs').then(({ AuditLogs: page }) => ({ default: page })))
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
 const UnauthorizedAccess = lazy(() => import('./pages/UnauthorizedAccess').then(({ UnauthorizedAccess: page }) => ({ default: page })))
 
@@ -64,6 +65,8 @@ function OrganizationRoutes() {
         return <OrganizationTeam view="invitations" />
       case 'support':
         return <HelpCenter />
+      case 'activity':
+        return <AuditLogs scope="organization" />
       default: {
         const module = organizationNavigation.find((item) => item.key === key)
         return module ? <ModuleLanding module={module} /> : <Navigate to="/organization" replace />
@@ -121,6 +124,8 @@ function SuperAdminRoutes() {
         return <RoleManagement />
       case 'settings':
         return <PlatformSettings />
+      case 'audit':
+        return <AuditLogs scope="platform" />
       case 'notifications':
         return <Notifications />
       default: {

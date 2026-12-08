@@ -6,6 +6,8 @@ import { getManagedResourceModel } from '../models/ManagedResource.js'
 import { getUsageRecordModel } from '../models/UsageRecord.js'
 import { normalizeUserRole, User } from '../models/User.js'
 import { getTenantConnection, TenantConnectionUnavailableError } from '../services/tenantConnectionService.js'
+import type { AuthenticatedRequest } from '../middleware/authMiddleware.js'
+import { recordAuditEvent } from '../services/auditLogService.js'
 
 const organizationIdPattern = /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i
 const organizationStatuses = ['active', 'suspended'] as const
@@ -345,17 +347,26 @@ export async function organizationDetails(req: Request, res: Response): Promise<
   }
 }
 
-export async function createOrganization(req: Request, res: Response): Promise<void> {
+export async function createOrganization(req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
     const { name } = parseOrganizationBody(req.body)
     const organization = await Organization.create({ name, organizationId: randomUUID(), status: 'active' })
+    await recordAuditEvent({
+      actorUserId: req.auth?.userId,
+      actorRole: req.auth?.role,
+      organizationId: organization.organizationId,
+      action: 'organization_created',
+      module: 'organizations',
+      resourceId: organization.organizationId,
+      metadata: { changedFields: ['name', 'status'] },
+    })
     res.status(201).json({ organization })
   } catch (error) {
     if (!handleInvalid(error, res)) throw error
   }
 }
 
-export async function updateOrganization(req: Request, res: Response): Promise<void> {
+export async function updateOrganization(req: AuthenticatedRequest, res: Response): Promise<void> {
   if (typeof req.params.organizationId !== 'string' || !organizationIdPattern.test(req.params.organizationId)) {
     res.status(400).json({ message: 'Organization ID must be a valid UUID' })
     return
@@ -371,6 +382,15 @@ export async function updateOrganization(req: Request, res: Response): Promise<v
       res.status(404).json({ message: 'Organization was not found' })
       return
     }
+    await recordAuditEvent({
+      actorUserId: req.auth?.userId,
+      actorRole: req.auth?.role,
+      organizationId: organization.organizationId,
+      action: 'organization_updated',
+      module: 'organizations',
+      resourceId: organization.organizationId,
+      metadata: { changedFields: Object.keys(fields) },
+    })
     res.json({
       organization: {
         ...organization,
