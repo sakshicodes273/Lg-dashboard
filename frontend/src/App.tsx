@@ -59,6 +59,9 @@ function OrganizationRoutes() {
         return <Notifications />
       case 'profile':
         return <OrganizationSettings />
+      case 'organization-profile':
+      case 'my-profile':
+        return <OrganizationSettings />
       case 'team':
         return <OrganizationTeam view="members" />
       case 'invitations':

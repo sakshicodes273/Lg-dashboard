@@ -162,6 +162,10 @@ describe('role-based panel routing', () => {
     expect(await screen.findByText('Organization settings stub')).toBeTruthy()
     settings.unmount()
 
+    const profile = renderRoutes('/organization/profile')
+    expect(await screen.findByText('Organization settings stub')).toBeTruthy()
+    profile.unmount()
+
     renderRoutes('/organization/help')
     expect(await screen.findByText('Help center stub')).toBeTruthy()
   })

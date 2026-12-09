@@ -1,4 +1,4 @@
-import { Bell, LogOut, Menu, PanelLeftClose, ShieldCheck, UserRound } from 'lucide-react'
+import { Bell, LogOut, Menu, PanelLeftClose, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -92,7 +92,6 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
           <div className="topbar-actions">
             <div className="topbar-meta"><span className="live-dot" /> Platform administration</div>
             <Link className="icon-button topbar-link" to="/super-admin/notifications" aria-label="Notifications" title="Notifications"><Bell size={17} /></Link>
-            <Link className="icon-button topbar-link" to="/super-admin/profile" aria-label="My profile" title="My profile"><UserRound size={17} /></Link>
           </div>
         </header>
         {logoutError && <div className="analytics-error" role="alert"><strong>Couldn&apos;t log out</strong><span>{logoutError}</span></div>}

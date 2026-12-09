@@ -98,7 +98,7 @@ export const superAdminNavigation: readonly NavigationItem[] = [
 
 export const organizationNavigation: readonly NavigationItem[] = [
   { key: 'overview', label: 'Overview', path: '/organization', section: 'WORKSPACE', icon: LayoutDashboard, roles: dashboardRoles },
-  { key: 'profile', label: 'Organization Profile', path: '/organization/settings', section: 'WORKSPACE', icon: Building2, roles: allOrganizationRoles },
+  { key: 'organization-profile', label: 'Organization Profile', path: '/organization/settings', section: 'WORKSPACE', icon: Building2, roles: allOrganizationRoles },
   { key: 'team', label: 'Team Members', path: '/organization/team', section: 'WORKSPACE', icon: Users, roles: allOrganizationRoles },
   { key: 'invitations', label: 'Invite Members', path: '/organization/team/invitations', section: 'WORKSPACE', icon: MailPlus, roles: ['ORG_ADMIN'] },
   { key: 'departments', label: 'Departments', path: '/organization/departments', section: 'WORKSPACE', icon: BriefcaseBusiness, roles: ['ORG_ADMIN'] },
@@ -128,7 +128,7 @@ export const organizationNavigation: readonly NavigationItem[] = [
   { key: 'activity', label: 'Activity History', path: '/organization/activity', section: 'ACCOUNT & SUPPORT', icon: FileClock, roles: ['ORG_ADMIN'] },
   { key: 'support', label: 'Support Center', path: '/organization/help', section: 'ACCOUNT & SUPPORT', icon: CircleHelp, roles: allOrganizationRoles },
   { key: 'settings', label: 'Organization Settings', path: '/organization/organization-settings', section: 'ACCOUNT & SUPPORT', icon: Settings, roles: ['ORG_ADMIN'] },
-  { key: 'profile', label: 'My Profile', path: '/organization/profile', section: 'ACCOUNT & SUPPORT', icon: Users, roles: allOrganizationRoles },
+  { key: 'my-profile', label: 'My Profile', path: '/organization/profile', section: 'ACCOUNT & SUPPORT', icon: Users, roles: allOrganizationRoles },
 ]
 
 const organizationSidebarPaths = new Set([
