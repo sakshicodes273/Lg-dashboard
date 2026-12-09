@@ -149,3 +149,22 @@ npm run lint
 ```
 
 The backend tests use mocks for tenant/database behavior and do not require production data. Running the application itself requires the configured MongoDB and Redis services.
+
+## Day 38 final verification
+
+Actual local verification completed for the final submission:
+
+- Backend tests: 16 test files passed, 99 tests passed.
+- Frontend tests: 18 test files passed, 58 tests passed.
+- Backend TypeScript build passed.
+- Frontend TypeScript and Vite production build passed.
+- Frontend lint completed with 5 warnings and no lint errors.
+- Backend health endpoint responded successfully.
+- Redis health endpoint responded successfully.
+- MongoDB and Redis connections started successfully.
+- Frontend production preview responded with HTTP 200.
+- Invalid credentials returned `401 Email or password is incorrect`.
+- Invalid JWT/session cookies returned `401 Session is invalid or expired`.
+- Protected unauthenticated platform access returned `401 Authentication required`.
+
+The repository has no tracked `.env` file and the example environment files contain placeholders only. MongoDB and Redis are required for a live backend; the unit suites use mocks and do not modify production records.
