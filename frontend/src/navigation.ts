@@ -15,6 +15,7 @@ import {
   Database,
   FileClock,
   FileText,
+  FolderOpen,
   Gauge,
   HardDrive,
   KeyRound,
@@ -98,6 +99,7 @@ export const superAdminNavigation: readonly NavigationItem[] = [
 
 export const organizationNavigation: readonly NavigationItem[] = [
   { key: 'overview', label: 'Overview', path: '/organization', section: 'WORKSPACE', icon: LayoutDashboard, roles: dashboardRoles },
+  { key: 'documents', label: 'Documents', path: '/organization/documents', section: 'WORKSPACE', icon: FolderOpen, roles: allOrganizationRoles },
   { key: 'organization-profile', label: 'Organization Profile', path: '/organization/settings', section: 'WORKSPACE', icon: Building2, roles: allOrganizationRoles },
   { key: 'team', label: 'Team Members', path: '/organization/team', section: 'WORKSPACE', icon: Users, roles: allOrganizationRoles },
   { key: 'invitations', label: 'Invite Members', path: '/organization/team/invitations', section: 'WORKSPACE', icon: MailPlus, roles: ['ORG_ADMIN'] },
@@ -133,6 +135,7 @@ export const organizationNavigation: readonly NavigationItem[] = [
 
 const organizationSidebarPaths = new Set([
   '/organization',
+  '/organization/documents',
   '/organization/settings',
   '/organization/team',
   '/organization/team/invitations',

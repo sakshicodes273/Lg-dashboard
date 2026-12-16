@@ -29,6 +29,8 @@ const UserManagement = lazy(() => import('./pages/UserManagement').then(({ UserM
 const RoleManagement = lazy(() => import('./pages/RoleManagement').then(({ RoleManagement: page }) => ({ default: page })))
 const PlatformSettings = lazy(() => import('./pages/PlatformSettings').then(({ PlatformSettings: page }) => ({ default: page })))
 const AuditLogs = lazy(() => import('./pages/AuditLogs').then(({ AuditLogs: page }) => ({ default: page })))
+const Documents = lazy(() => import('./pages/Documents').then(({ Documents: page }) => ({ default: page })))
+const DocumentEditor = lazy(() => import('./pages/DocumentEditor').then(({ DocumentEditor: page }) => ({ default: page })))
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
 const UnauthorizedAccess = lazy(() => import('./pages/UnauthorizedAccess').then(({ UnauthorizedAccess: page }) => ({ default: page })))
 
@@ -46,6 +48,8 @@ function OrganizationRoutes() {
     switch (key) {
       case 'overview':
         return <Dashboard />
+      case 'documents':
+        return <Documents />
       case 'usage-analytics': {
         if (role !== 'DEVELOPER') return <Dashboard />
         const module = organizationNavigation.find((item) => item.key === key)
@@ -92,6 +96,7 @@ function OrganizationRoutes() {
               ? <Route key={item.key} index element={element} />
               : <Route key={item.key} path={item.path.slice('/organization/'.length)} element={element} />
           })}
+          <Route path="documents/:documentId" element={<DocumentEditor />} />
           <Route path="*" element={<Navigate to={roleHome(user.role)} replace />} />
         </Routes>
       </Suspense>

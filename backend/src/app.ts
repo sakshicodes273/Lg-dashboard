@@ -13,6 +13,7 @@ import notificationRoutes from './routes/notificationRoutes.js'
 import organizationSettingsRoutes from './routes/organizationSettingsRoutes.js'
 import organizationTeamRoutes from './routes/organizationTeamRoutes.js'
 import auditLogRoutes from './routes/auditLogRoutes.js'
+import documentRoutes from './routes/documentRoutes.js'
 import { checkRedisHealth } from './services/redisService.js'
 
 const app = express()
@@ -48,6 +49,7 @@ app.use('/api/notifications', notificationRoutes)
 app.use('/api/organization/settings', organizationSettingsRoutes)
 app.use('/api/organization/team', organizationTeamRoutes)
 app.use('/api/audit-logs', auditLogRoutes)
+app.use('/api/documents', documentRoutes)
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (
