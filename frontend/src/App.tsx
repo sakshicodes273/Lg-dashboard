@@ -31,6 +31,7 @@ const PlatformSettings = lazy(() => import('./pages/PlatformSettings').then(({ P
 const AuditLogs = lazy(() => import('./pages/AuditLogs').then(({ AuditLogs: page }) => ({ default: page })))
 const Documents = lazy(() => import('./pages/Documents').then(({ Documents: page }) => ({ default: page })))
 const DocumentEditor = lazy(() => import('./pages/DocumentEditor').then(({ DocumentEditor: page }) => ({ default: page })))
+const ConflictResolutionCenter = lazy(() => import('./pages/ConflictResolutionCenter').then(({ ConflictResolutionCenter: page }) => ({ default: page })))
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation').then(({ AcceptInvitation: page }) => ({ default: page })))
 const UnauthorizedAccess = lazy(() => import('./pages/UnauthorizedAccess').then(({ UnauthorizedAccess: page }) => ({ default: page })))
 
@@ -97,6 +98,7 @@ function OrganizationRoutes() {
               : <Route key={item.key} path={item.path.slice('/organization/'.length)} element={element} />
           })}
           <Route path="documents/:documentId" element={<DocumentEditor />} />
+          <Route path="documents/:documentId/conflicts" element={<ConflictResolutionCenter />} />
           <Route path="*" element={<Navigate to={roleHome(user.role)} replace />} />
         </Routes>
       </Suspense>

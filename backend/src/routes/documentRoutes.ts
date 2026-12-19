@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { requireAuth, requireRoles, type AuthenticatedRequest } from '../middleware/authMiddleware.js'
 import { requireTenant, type TenantRequest } from '../middleware/tenantMiddleware.js'
 import * as documents from '../services/documentService.js'
+import * as documentMerges from '../services/documentMergeService.js'
 
 const documentRoutes = Router()
 
@@ -32,6 +33,29 @@ const folderSchema = z.object({
   name: z.string().trim().min(1).max(120),
 }).strict()
 
+const revisionIdSchema = z.string().refine(isValidObjectId)
+
+const mergePreviewSchema = z.object({
+  baseRevisionId: revisionIdSchema,
+  userARevisionId: revisionIdSchema,
+  userBRevisionId: revisionIdSchema,
+}).strict()
+
+const mergeResolutionSchema = z.object({
+  conflictId: z.string().trim().min(1),
+  choice: z.enum(['userA', 'userB', 'manual']),
+  manualValue: z.unknown().optional(),
+}).strict().superRefine((value, context) => {
+  if (value.choice === 'manual' && value.manualValue === undefined) {
+    context.addIssue({ code: 'custom', message: 'Manual resolution value is required' })
+  }
+})
+
+const mergeResolveSchema = mergePreviewSchema.extend({
+  expectedVersion: z.number().int().positive(),
+  resolutions: z.array(mergeResolutionSchema),
+}).strict()
+
 function sendZodError(error: unknown, res: Response): boolean {
   if (!(error instanceof z.ZodError)) return false
   res.status(400).json({ message: error.issues[0]?.message ?? 'Invalid request' })
@@ -46,6 +70,39 @@ function validDocumentId(req: TenantRequest, res: Response): boolean {
 
 function getDocumentId(req: TenantRequest): string | null {
   return typeof req.params.documentId === 'string' ? req.params.documentId : null
+}
+
+function sendMergeError(error: unknown, res: Response): boolean {
+  if (!(error instanceof Error)) return false
+  if (error.message === 'REVISION_NOT_FOUND') {
+    res.status(404).json({ message: 'A source revision was not found for this document' })
+    return true
+  }
+  if (error.message === 'DOCUMENT_NOT_FOUND') {
+    res.status(404).json({ message: 'Document was not found' })
+    return true
+  }
+  if (error.message === 'STALE_DOCUMENT_REVISION') {
+    res.status(409).json({ message: 'The document changed while the merge was being prepared' })
+    return true
+  }
+  if (error.message === 'MERGE_CONFLICTS_UNRESOLVED') {
+    res.status(409).json({ message: 'All unresolved conflicts must be resolved before merging' })
+    return true
+  }
+  if (error.message === 'INVALID_PROSEMIRROR_DOCUMENT') {
+    res.status(400).json({ message: 'A revision contains invalid ProseMirror JSON' })
+    return true
+  }
+  if (error.message === 'INVALID_MANUAL_RESOLUTION') {
+    res.status(400).json({ message: 'The manual resolution value is invalid' })
+    return true
+  }
+  if (error.message === 'INVALID_RESOLUTION') {
+    res.status(400).json({ message: 'A resolution does not match an unresolved conflict' })
+    return true
+  }
+  return false
 }
 
 documentRoutes.use(requireAuth)
@@ -179,6 +236,84 @@ documentRoutes.delete('/folders/:folderId', requireRoles('ORG_ADMIN', 'DEVELOPER
   }
 })
 
+documentRoutes.get('/:documentId/revisions', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+  if (!req.tenantConnection || !req.auth?.organizationId || !validDocumentId(req, res)) return
+  const documentId = getDocumentId(req)
+  if (!documentId) return
+  const document = await documents.getDocument(req.tenantConnection, req.auth.organizationId, documentId)
+  if (!document) {
+    res.status(404).json({ message: 'Document was not found' })
+    return
+  }
+  const revisions = await documentMerges.getDocumentRevisionHistory(
+    req.tenantConnection,
+    req.auth.organizationId,
+    documentId,
+  )
+  res.json({ revisions })
+})
+
+documentRoutes.get('/:documentId/conflicts', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+  if (!req.tenantConnection || !req.auth?.organizationId || !validDocumentId(req, res)) return
+  const documentId = getDocumentId(req)
+  if (!documentId) return
+  try {
+    const input = mergePreviewSchema.parse(req.query)
+    const result = await documentMerges.previewDocumentMerge(
+      req.tenantConnection,
+      req.auth.organizationId,
+      documentId,
+      input,
+    )
+    res.json(result)
+  } catch (error) {
+    if (sendZodError(error, res)) return
+    if (sendMergeError(error, res)) return
+    throw error
+  }
+})
+
+documentRoutes.post('/:documentId/merge/preview', requireRoles('ORG_ADMIN', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+  if (!req.tenantConnection || !req.auth?.organizationId || !validDocumentId(req, res)) return
+  const documentId = getDocumentId(req)
+  if (!documentId) return
+  try {
+    const input = mergePreviewSchema.parse(req.body)
+    const result = await documentMerges.previewDocumentMerge(
+      req.tenantConnection,
+      req.auth.organizationId,
+      documentId,
+      input,
+    )
+    res.json(result)
+  } catch (error) {
+    if (sendZodError(error, res)) return
+    if (sendMergeError(error, res)) return
+    throw error
+  }
+})
+
+documentRoutes.post('/:documentId/merge/resolve', requireRoles('ORG_ADMIN', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
+  if (!req.tenantConnection || !req.auth?.organizationId || !req.auth.userId || !validDocumentId(req, res)) return
+  const documentId = getDocumentId(req)
+  if (!documentId) return
+  try {
+    const input = mergeResolveSchema.parse(req.body)
+    const result = await documentMerges.resolveDocumentMerge(
+      req.tenantConnection,
+      req.auth.organizationId,
+      documentId,
+      req.auth.userId,
+      input,
+    )
+    res.status(201).json(result)
+  } catch (error) {
+    if (sendZodError(error, res)) return
+    if (sendMergeError(error, res)) return
+    throw error
+  }
+})
+
 documentRoutes.get('/:documentId', requireRoles('ORG_ADMIN', 'BILLING_MANAGER', 'DEVELOPER', 'VIEWER'), requireTenant, async (req: TenantRequest, res) => {
   if (!req.tenantConnection || !req.auth?.organizationId || !validDocumentId(req, res)) return
   const documentId = getDocumentId(req)
@@ -197,7 +332,13 @@ documentRoutes.patch('/:documentId', requireRoles('ORG_ADMIN', 'DEVELOPER', 'VIE
   if (!documentId) return
   try {
     const input = updateDocumentSchema.parse(req.body)
-    const document = await documents.updateDocument(req.tenantConnection, req.auth.organizationId, documentId, input)
+    const document = await documents.updateDocument(
+      req.tenantConnection,
+      req.auth.organizationId,
+      documentId,
+      input,
+      req.auth.userId,
+    )
     if (!document) {
       res.status(404).json({ message: 'Document was not found' })
       return

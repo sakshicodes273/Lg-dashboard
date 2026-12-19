@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   createFolder: vi.fn(),
   renameFolder: vi.fn(),
   deleteFolder: vi.fn(),
+  previewDocumentMerge: vi.fn(),
+  resolveDocumentMerge: vi.fn(),
+  getDocumentRevisionHistory: vi.fn(),
   findUserById: vi.fn(),
   findOrganization: vi.fn(),
   userRole: 'ORG_ADMIN',
@@ -31,6 +34,12 @@ vi.mock('../src/services/documentService.js', () => ({
   createFolder: mocks.createFolder,
   renameFolder: mocks.renameFolder,
   deleteFolder: mocks.deleteFolder,
+}))
+
+vi.mock('../src/services/documentMergeService.js', () => ({
+  previewDocumentMerge: mocks.previewDocumentMerge,
+  resolveDocumentMerge: mocks.resolveDocumentMerge,
+  getDocumentRevisionHistory: mocks.getDocumentRevisionHistory,
 }))
 
 vi.mock('../src/services/tenantConnectionService.js', () => ({
@@ -97,6 +106,17 @@ describe('document routes', () => {
     mocks.createFolder.mockReset().mockResolvedValue({ _id: folderId, organizationId, name: 'Finance' })
     mocks.renameFolder.mockReset().mockResolvedValue({ _id: folderId, organizationId, name: 'Renamed' })
     mocks.deleteFolder.mockReset().mockResolvedValue({ _id: folderId, organizationId, name: 'Finance' })
+    mocks.previewDocumentMerge.mockReset().mockResolvedValue({
+      documentName: 'Quarterly report',
+      currentVersion: 1,
+      preview: { document: { type: 'doc', content: [] }, conflicts: [], changedNodeIds: [] },
+    })
+    mocks.resolveDocumentMerge.mockReset().mockResolvedValue({
+      document: { _id: documentId, organizationId, version: 2 },
+      revision: { _id: 'revision-2', revisionNumber: 2 },
+      conflicts: [],
+    })
+    mocks.getDocumentRevisionHistory.mockReset().mockResolvedValue([])
     server = app.listen(0)
     await new Promise<void>((resolve) => server.once('listening', resolve))
     const address = server.address()
@@ -160,7 +180,7 @@ describe('document routes', () => {
     expect(mocks.updateDocument).toHaveBeenCalledWith(mocks.tenantConnection, organizationId, documentId, {
       title: 'Updated',
       expectedVersion: 1,
-    })
+    }, 'user-1')
 
     const deleted = await request(`/${documentId}`, { method: 'DELETE' })
     expect(deleted.status).toBe(204)
@@ -198,5 +218,32 @@ describe('document routes', () => {
     mocks.userRole = 'SUPER_ADMIN'
     const response = await request('/')
     expect(response.status).toBe(403)
+  })
+
+  it('blocks unauthorized roles from merge actions and reports stale merges', async () => {
+    mocks.userRole = 'BILLING_MANAGER'
+    const denied = await request(`/${documentId}/merge/preview`, {
+      method: 'POST',
+      body: JSON.stringify({
+        baseRevisionId: '64b64c7b2f3a4b5c6d7e8f91',
+        userARevisionId: '64b64c7b2f3a4b5c6d7e8f92',
+        userBRevisionId: '64b64c7b2f3a4b5c6d7e8f93',
+      }),
+    })
+    expect(denied.status).toBe(403)
+
+    mocks.userRole = 'ORG_ADMIN'
+    mocks.resolveDocumentMerge.mockRejectedValue(new Error('STALE_DOCUMENT_REVISION'))
+    const stale = await request(`/${documentId}/merge/resolve`, {
+      method: 'POST',
+      body: JSON.stringify({
+        baseRevisionId: '64b64c7b2f3a4b5c6d7e8f91',
+        userARevisionId: '64b64c7b2f3a4b5c6d7e8f92',
+        userBRevisionId: '64b64c7b2f3a4b5c6d7e8f93',
+        expectedVersion: 1,
+        resolutions: [],
+      }),
+    })
+    expect(stale.status).toBe(409)
   })
 })

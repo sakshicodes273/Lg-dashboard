@@ -1,6 +1,8 @@
 import { isValidObjectId, type Connection } from 'mongoose'
 import { getDocumentModel, type DocumentRecord, type DocumentStatus } from '../models/Document.js'
 import { getFolderModel } from '../models/Folder.js'
+import { createDocumentRevision, getDocumentRevisionByNumber } from './documentRevisionService.js'
+import { ensureStableNodeIds } from './stableNodeIdService.js'
 
 export interface CreateDocumentInput {
   organizationId: string
@@ -63,10 +65,21 @@ export async function createDocument(connection: Connection, input: CreateDocume
     }).lean().exec()
     if (!folder) throw new Error('FOLDER_NOT_FOUND')
   }
-  return getDocumentModel(connection).create({
+  const content = ensureStableNodeIds(input.content ?? { type: 'doc', content: [] })
+  const document = await getDocumentModel(connection).create({
     ...input,
+    content,
     contentFormat: 'prosemirror',
   })
+  await createDocumentRevision(connection, {
+    documentId: String(document._id),
+    organizationId: input.organizationId,
+    revisionNumber: 1,
+    content,
+    kind: 'snapshot',
+    createdBy: input.ownerId,
+  })
+  return document
 }
 
 export async function getDocument(connection: Connection, organizationId: string, documentId: string) {
@@ -81,6 +94,7 @@ export async function updateDocument(
   organizationId: string,
   documentId: string,
   input: UpdateDocumentInput,
+  updatedBy: string,
 ) {
   const Document = getDocumentModel(connection)
   const current = await Document.findOne({ _id: documentId, organizationId, isDeleted: false }).exec()
@@ -100,16 +114,38 @@ export async function updateDocument(
 
   const update: Record<string, unknown> = {}
   for (const key of ['title', 'content', 'folderId', 'isStarred', 'status'] as const) {
-    if (input[key] !== undefined) update[key] = input[key] === null ? undefined : input[key]
+    if (input[key] !== undefined) {
+      update[key] = key === 'content'
+        ? ensureStableNodeIds(input.content ?? { type: 'doc', content: [] })
+        : input[key] === null ? undefined : input[key]
+    }
   }
   if (input.title !== undefined || input.content !== undefined || input.status !== undefined) {
     update.version = current.version + 1
   }
-  return Document.findOneAndUpdate(
-    { _id: documentId, organizationId, isDeleted: false },
+  const updated = await Document.findOneAndUpdate(
+    { _id: documentId, organizationId, isDeleted: false, version: current.version },
     { $set: update },
     { new: true, runValidators: true },
   ).exec()
+  if (!updated) {
+    const latest = await Document.findOne({ _id: documentId, organizationId, isDeleted: false }).exec()
+    const conflict = new Error('DOCUMENT_VERSION_CONFLICT') as Error & { currentVersion: number }
+    conflict.currentVersion = latest?.version ?? current.version
+    throw conflict
+  }
+
+  const sourceRevision = await getDocumentRevisionByNumber(connection, organizationId, documentId, current.version)
+  await createDocumentRevision(connection, {
+    documentId,
+    organizationId,
+    revisionNumber: updated.version,
+    content: updated.content as Record<string, unknown>,
+    kind: 'snapshot',
+    createdBy: updatedBy,
+    sourceRevisionIds: sourceRevision ? [String(sourceRevision._id)] : [],
+  })
+  return updated
 }
 
 export async function softDeleteDocument(connection: Connection, organizationId: string, documentId: string) {

@@ -4,9 +4,11 @@ import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import TextAlign from '@tiptap/extension-text-align'
 import Link from '@tiptap/extension-link'
+import UniqueID from '@tiptap/extension-unique-id'
 import {
   ArrowLeft,
   Bold,
+  GitMerge,
   Italic,
   Link as LinkIcon,
   List,
@@ -46,6 +48,9 @@ export function DocumentEditor() {
       Underline,
       Link.configure({ openOnClick: false, autolink: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      UniqueID.configure({
+        types: ['heading', 'paragraph', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'codeBlock', 'horizontalRule'],
+      }),
     ],
     content: { type: 'doc', content: [{ type: 'paragraph' }] },
     immediatelyRender: false,
@@ -179,6 +184,7 @@ export function DocumentEditor() {
             {folders.map((folder) => <option key={folder._id} value={folder._id}>{folder.name}</option>)}
           </select>
           <button type="button" className={`icon-button${document?.isStarred ? ' active' : ''}`} onClick={() => void toggleStar()} aria-label="Toggle starred"><Star size={16} /></button>
+          <button type="button" className="icon-button" onClick={() => navigate(`/organization/documents/${documentId}/conflicts`)} aria-label="Open conflict resolution center"><GitMerge size={16} /></button>
           <button type="button" className="icon-button" onClick={() => void moveToTrash()} aria-label="Move to trash"><Trash2 size={16} /></button>
         </div>
       </div>
